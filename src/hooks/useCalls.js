@@ -184,6 +184,7 @@ export function useMarkCallBadgeSeen() {
       .then(({ error }) => {
         if (error) console.warn('Marquage vu (appels) :', error.message)
       })
+      .catch((err) => console.warn('Marquage vu (appels) :', err?.message ?? err))
   }, [user, queryClient])
 }
 

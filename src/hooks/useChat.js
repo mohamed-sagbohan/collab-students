@@ -51,6 +51,9 @@ const AUDIO_EXT = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3
 const IMAGE_BUCKET = 'chat-images'
 const IMAGE_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
 
+/** Intervalle minimal entre deux signaux « écrit… » (le badge dure ~3 s côté receveur). */
+const TYPING_THROTTLE_MS = 2_000
+
 /** Taille max d'une pièce jointe image (alignée sur le bucket, migration 026). */
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024
 
@@ -599,7 +602,7 @@ export function useConversationChannel({ conversationId, withPostgres = false, o
 
   const sendTyping = useCallback(() => {
     const now = Date.now()
-    if (now - lastTypingSentRef.current < 2000) return
+    if (now - lastTypingSentRef.current < TYPING_THROTTLE_MS) return
     lastTypingSentRef.current = now
     channelRef.current?.send({
       type: 'broadcast',
@@ -630,9 +633,15 @@ export function useStudentHeartbeat() {
     const beat = () => {
       if (cancelled || document.visibilityState === 'hidden') return
       // Jeton conservé pour le signal de départ (fetch keepalive, hors client supabase).
-      void supabase.auth.getSession().then(({ data }) => {
-        accessToken = data?.session?.access_token ?? null
-      })
+      void supabase.auth.getSession()
+        .then(({ data }) => {
+          accessToken = data?.session?.access_token ?? null
+        })
+        .catch(() => {
+          // Jeton indisponible : le signal de départ keepalive sera sauté,
+          // la présence expirera d'elle-même côté serveur.
+          accessToken = null
+        })
       // ⚠️ Les builders PostgREST sont paresseux : sans .then()/await, la
       // requête ne part JAMAIS (un simple `void` la jette sans l'exécuter).
       supabase
@@ -641,6 +650,7 @@ export function useStudentHeartbeat() {
         .then(({ error }) => {
           if (error) console.warn('Heartbeat présence :', error.message)
         })
+        .catch((err) => console.warn('Heartbeat présence :', err?.message ?? err))
     }
 
     // pagehide (pas visibilitychange : changer d'onglet n'est pas partir).

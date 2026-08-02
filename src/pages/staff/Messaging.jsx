@@ -4,7 +4,7 @@ import { MessageCircle, Search, ArrowLeft, SquarePen, Archive, ArchiveRestore, C
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { cn, timeAgo } from '../../lib/utils'
-import { useCallContext } from '../../components/calls/CallProvider'
+import { useCallContext } from '../../components/calls/callContext'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/Skeleton'

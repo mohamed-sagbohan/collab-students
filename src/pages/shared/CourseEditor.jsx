@@ -1,5 +1,5 @@
 ﻿import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation } from 'react-router'
+import { Link } from 'react-router'
 import { BookOpen, Plus, Eye, EyeOff, Trash2, Pencil, PlusCircle } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
@@ -16,7 +16,6 @@ import { PageHeader } from '../../components/ui/PageHeader'
 export default function CourseEditor() {
   const { user, profile } = useAuth()
   const queryClient = useQueryClient()
-  const location = useLocation()
   const confirm = useConfirm()
   const toast = useToast()
   const isAdmin = profile?.role === 'admin'

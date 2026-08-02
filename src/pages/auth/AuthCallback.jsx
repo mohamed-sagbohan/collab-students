@@ -38,6 +38,8 @@ export default function AuthCallback() {
         if (settled) return
         if (error) { finish(false, error.message); return }
         if (session) finish(true)
+      }).catch(() => {
+        // Sondage suivant / timeout de 5 s : ne pas conclure sur un seul échec réseau.
       })
     }
     check()

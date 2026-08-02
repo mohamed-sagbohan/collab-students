@@ -368,6 +368,9 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
         } else {
           refreshResults()
         }
+      }).catch((err) => {
+        console.warn('exercise_results insert:', err?.message ?? err)
+        toast.error("Votre résultat n'a pas pu être enregistré. Vérifiez votre connexion.")
       })
     }
     onComplete?.()

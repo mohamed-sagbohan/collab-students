@@ -7,7 +7,7 @@ test.use({ storageState: STUDENT_STATE })
 test.describe('Espace apprenante', () => {
   test('le tableau de bord affiche la progression', async ({ page }) => {
     await page.goto('/dashboard')
-    await expect(page.getByRole('heading', { name: new RegExp(STUDENT.name) })).toBeVisible()
+    await expect(page.getByRole('heading', { name: STUDENT.name, exact: false })).toBeVisible()
     await expect(page.getByText('Leçons au programme')).toBeVisible()
     await expect(page.getByText('Leçons complétées')).toBeVisible()
   })

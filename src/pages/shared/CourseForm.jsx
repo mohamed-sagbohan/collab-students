@@ -31,7 +31,7 @@ export default function CourseForm() {
   const [saved, setSaved]       = useState(false)
 
   // Chargement du cours existant
-  const { data: course, isLoading: loadingCourse } = useQuery({
+  const { data: course } = useQuery({
     queryKey: ['editor-course', courseId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -80,14 +80,13 @@ export default function CourseForm() {
           .single()
         if (error) throw error
         return data.id
-      } else {
-        const { error } = await supabase
-          .from('courses')
-          .update({ title, description: desc, published, sequential })
-          .eq('id', courseId)
-        if (error) throw error
-        return courseId
       }
+      const { error } = await supabase
+        .from('courses')
+        .update({ title, description: desc, published, sequential })
+        .eq('id', courseId)
+      if (error) throw error
+      return courseId
     },
     onSuccess: (newId) => {
       queryClient.invalidateQueries({ queryKey: ['editor-courses', user?.id] })
@@ -129,8 +128,6 @@ export default function CourseForm() {
     if (target < 0 || target >= lessons.length) return
     reorderLessons.mutate({ a: lessons[index], b: lessons[target] })
   }
-
-  const resolvedCourseId = isNew ? null : courseId
 
   return (
     <div className="max-w-2xl">

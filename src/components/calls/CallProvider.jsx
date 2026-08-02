@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { acquireChannel } from '../../lib/realtimeChannel'
 import { useAuth } from '../../contexts/AuthContext'
 import { getIceServers, getLocalMedia, stopStream, mediaErrorMessage } from '../../lib/webrtc'
+import { CallContext } from './callContext'
 import CallOverlay from './CallOverlay'
 
 /**
@@ -25,11 +26,6 @@ import CallOverlay from './CallOverlay'
  * répondre ; seul un décrochage (accepted) ou l'expiration (missed) est
  * partagé.
  */
-
-const CallContext = createContext(null)
-export function useCallContext() {
-  return useContext(CallContext)
-}
 
 const RING_TIMEOUT_MS = 45_000     // personne ne répond → l'appel expire côté appelant
 const OFFER_RETRY_MS = 1_500       // renvoi de l'offre tant qu'aucune réponse (absorbe l'éventuelle course d'abonnement au canal)
@@ -155,6 +151,9 @@ export function CallProvider({ children }) {
           payload: { callId, candidate: e.candidate, from: user.id },
         }).then((status) => {
           if (status === 'ok') diag.localTypes.add(type)
+        }).catch(() => {
+          // Canal tombé pendant l'envoi : le candidat n'est simplement pas
+          // compté dans le diagnostic. La connexion reste gérée par ICE.
         })
       }
     }

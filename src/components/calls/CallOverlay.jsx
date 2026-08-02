@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Phone, PhoneOff, Video, VideoOff, Mic, MicOff } from 'lucide-react'
-import { useCallContext } from './CallProvider'
+import { useCallContext } from './callContext'
 import { Avatar } from '../ui/Avatar'
 import { IconBadge } from '../ui/IconBadge'
 import { StatusBadge } from '../ui/StatusBadge'

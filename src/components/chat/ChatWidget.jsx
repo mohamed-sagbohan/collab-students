@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { MessageCircle, X, Phone, Video } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../ui/Toast'
-import { useCallContext } from '../calls/CallProvider'
+import { useCallContext } from '../calls/callContext'
 import ChatThread from './ChatThread'
 import {
   useMyConversation,
@@ -91,6 +91,9 @@ function ChatWidgetInner() {
       if (row.sender_id === user.id) return
       fetchFullMessage(row.id).then((full) => {
         if (full) appendToCache(queryClient, row.conversation_id, full)
+      }).catch((err) => {
+        // Le message sera récupéré au prochain refetch du fil.
+        console.warn('Chargement du message reçu :', err?.message ?? err)
       })
       if (openRef.current && document.hasFocus()) {
         markReadRef.current()

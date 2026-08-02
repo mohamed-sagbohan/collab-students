@@ -26,7 +26,7 @@ test.describe('Connexion', () => {
     await page.getByLabel('Mot de passe').fill(STUDENT.password)
     await page.getByRole('button', { name: 'Se connecter' }).click()
     await page.waitForURL('**/dashboard')
-    await expect(page.getByRole('heading', { name: new RegExp(STUDENT.name) })).toBeVisible()
+    await expect(page.getByRole('heading', { name: STUDENT.name, exact: false })).toBeVisible()
   })
 
   test('un visiteur non connecté est renvoyé vers /login', async ({ page }) => {

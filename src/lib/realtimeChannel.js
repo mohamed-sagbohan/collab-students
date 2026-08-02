@@ -60,12 +60,16 @@ export function acquireChannel(topic, config, bind, onStatus) {
     send: (msg) => (channel ? channel.send(msg) : Promise.resolve('error')),
     remove: () => {
       removed = true
-      void ready.then(() => {
-        if (channel) {
-          void supabase.removeChannel(channel)
-          channel = null
-        }
-      })
+      void ready
+        .then(() => {
+          if (channel) {
+            void supabase.removeChannel(channel)
+            channel = null
+          }
+        })
+        .catch(() => {
+          // L'acquisition a échoué : il n'y a rien à retirer.
+        })
     },
   }
 }

@@ -3,6 +3,8 @@ import { RefreshCw, Home, Compass } from 'lucide-react'
 import { Button, buttonVariants } from './ui/Button'
 import { cn } from '@/lib/utils'
 
+const HTTP_NOT_FOUND = 404
+
 /**
  * Écran d'erreur du routeur — remplace la page par défaut de react-router
  * (« Unexpected Application Error! » + stack trace brute) par un écran
@@ -16,7 +18,7 @@ import { cn } from '@/lib/utils'
  */
 export default function RouteErrorPage() {
   const error = useRouteError()
-  const notFound = isRouteErrorResponse(error) && error.status === 404
+  const notFound = isRouteErrorResponse(error) && error.status === HTTP_NOT_FOUND
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">

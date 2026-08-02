@@ -11,6 +11,9 @@ import { Breadcrumb } from '../components/ui/Breadcrumb'
 import { useStaffUnreadTotal, useStaffChatRealtime } from '../hooks/useChat'
 import { useStaffCallsRealtime, useStaffMissedCallsBadge, useMarkCallBadgeSeen } from '../hooks/useCalls'
 
+/** Breakpoint `lg` de Tailwind : au-delà, la sidebar est permanente. */
+const LG_BREAKPOINT_PX = 1024
+
 const instructorLinks = [
   { to: '/formateur',            icon: LayoutDashboard, label: 'Tableau de bord' },
   { to: '/formateur/suivi',      icon: Activity,        label: 'Suivi en direct' },
@@ -163,7 +166,7 @@ export default function AdminLayout() {
   const missedCallsBadge = useStaffMissedCallsBadge()
 
   useEffect(() => {
-    const handler = () => { if (window.innerWidth >= 1024) setSidebarOpen(false) }
+    const handler = () => { if (window.innerWidth >= LG_BREAKPOINT_PX) setSidebarOpen(false) }
     window.addEventListener('resize', handler)
     return () => window.removeEventListener('resize', handler)
   }, [])

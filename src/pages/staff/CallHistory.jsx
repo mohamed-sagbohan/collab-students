@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react'
 import { Phone, Video, Search, ChevronLeft, ChevronRight, PhoneIncoming, PhoneOutgoing } from 'lucide-react'
-import { useCallContext } from '../../components/calls/CallProvider'
+import { useCallContext } from '../../components/calls/callContext'
 import { useStaffCalls, STAFF_CALLS_PAGE_SIZE, formatDuration } from '../../hooks/useCalls'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/EmptyState'

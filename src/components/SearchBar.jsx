@@ -53,6 +53,12 @@ export default function SearchBar() {
     ]).then(([{ data: courses }, { data: lessons }]) => {
       setResults({ courses: courses ?? [], lessons: lessons ?? [] })
       setLoading(false)
+    }).catch((err) => {
+      // Réseau coupé : on sort du chargement avec un résultat vide plutôt
+      // que de laisser le spinner tourner indéfiniment.
+      console.warn('Recherche :', err?.message ?? err)
+      setResults({ courses: [], lessons: [] })
+      setLoading(false)
     })
   }, [debouncedQuery])
 

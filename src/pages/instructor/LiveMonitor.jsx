@@ -208,7 +208,6 @@ export default function LiveMonitor() {
             {results.map((result) => {
               const isNew = newIds.has(result.id)
               const courseName = result.exercises?.lessons?.courses?.title
-              const lessonName = result.exercises?.lessons?.title
               const exerciseName = result.exercises?.title
 
               return (

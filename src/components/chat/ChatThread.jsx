@@ -150,6 +150,10 @@ function ChatImage({ message, onOpenLightbox }) {
       if (cancelled) return
       if (signed) setUrl(signed)
       else setFailed(true)
+    }).catch(() => {
+      // Même issue qu'une URL absente : on affiche « Image indisponible »
+      // plutôt que de laisser le squelette de chargement à vie.
+      if (!cancelled) setFailed(true)
     })
     return () => {
       cancelled = true

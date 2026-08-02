@@ -58,7 +58,7 @@ const TOOL_GROUPS = [
 
 export default function LessonEditor() {
   const { courseId, lessonId } = useParams()
-  const { user, profile } = useAuth()
+  const { profile } = useAuth()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const toast = useToast()
@@ -111,6 +111,10 @@ export default function LessonEditor() {
       .limit(1)
       .then(({ data }) => {
         setOrder((data?.[0]?.order_index ?? 0) + 1)
+      })
+      .catch((err) => {
+        // L'ordre reste à sa valeur par défaut ; le champ est éditable.
+        console.warn('Ordre automatique de la leçon :', err?.message ?? err)
       })
   }, [isNew, courseId])
 

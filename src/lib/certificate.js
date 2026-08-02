@@ -24,7 +24,6 @@ export async function downloadCertificate({ studentName, courseTitle, completedA
   doc.rect(13, 13, W - 26, H - 26)
 
   // ── Coins décoratifs ─────────────────────────────────────────────
-  const cornerSize = 10
   const corners = [
     [10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10],
   ]
