@@ -1,12 +1,12 @@
 ﻿import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router'
-import { KeyRound, CheckCircle, Eye, EyeOff } from 'lucide-react'
+import { KeyRound, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
 import { IconBadge } from '../../components/ui/IconBadge'
 import { FormField } from '../../components/ui/FormField'
 import { Button, buttonVariants } from '../../components/ui/Button'
-import { Input } from '../../components/ui/Input'
+import { PasswordInput } from '../../components/ui/PasswordInput'
 
 export default function ResetPassword() {
   const navigate = useNavigate()
@@ -43,6 +43,8 @@ export default function ResetPassword() {
         if (settled || !session) return
         settled = true
         setReady(true)
+      }).catch(() => {
+        // Sondage suivant / timeout : ne pas conclure sur un seul échec réseau.
       })
     }
     check()
@@ -137,38 +139,28 @@ export default function ResetPassword() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormField label="Nouveau mot de passe">
           {(id, aria) => (
-            <div className="relative">
-              <Input
-                id={id}
-                type={showPwd ? 'text' : 'password'}
-                className="pr-11"
-                placeholder="6 caractères minimum"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password"
-                minLength={6}
-                required
-                autoFocus
-                {...aria}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPwd((v) => !v)}
-                aria-label={showPwd ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                tabIndex={-1}
-              >
-                {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
+            <PasswordInput
+              id={id}
+              show={showPwd}
+              onToggleShow={() => setShowPwd((v) => !v)}
+              placeholder="6 caractères minimum"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              minLength={6}
+              required
+              autoFocus
+              {...aria}
+            />
           )}
         </FormField>
 
         <FormField label="Confirmer le mot de passe">
           {(id, aria) => (
-            <Input
+            <PasswordInput
               id={id}
-              type={showPwd ? 'text' : 'password'}
+              show={showPwd}
+              onToggleShow={() => setShowPwd((v) => !v)}
               placeholder="Répétez le mot de passe"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

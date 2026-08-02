@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Dialog } from './ui/Dialog'
 import { FormField } from './ui/FormField'
-import { Input } from './ui/Input'
+import { PasswordInput } from './ui/PasswordInput'
 import { Button } from './ui/Button'
 import { useToast } from './ui/Toast'
 
@@ -84,9 +83,8 @@ export default function ChangePasswordDialog({ open, onClose }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormField label="Mot de passe actuel">
           {(id, aria) => (
-            <Input
+            <PasswordInput
               id={id}
-              type="password"
               placeholder="Votre mot de passe actuel"
               value={current}
               onChange={(e) => setCurrent(e.target.value)}
@@ -100,37 +98,27 @@ export default function ChangePasswordDialog({ open, onClose }) {
 
         <FormField label="Nouveau mot de passe">
           {(id, aria) => (
-            <div className="relative">
-              <Input
-                id={id}
-                type={showPwd ? 'text' : 'password'}
-                className="pr-11"
-                placeholder="6 caractères minimum"
-                value={next}
-                onChange={(e) => setNext(e.target.value)}
-                autoComplete="new-password"
-                minLength={6}
-                required
-                {...aria}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPwd((v) => !v)}
-                aria-label={showPwd ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                tabIndex={-1}
-              >
-                {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
+            <PasswordInput
+              id={id}
+              show={showPwd}
+              onToggleShow={() => setShowPwd((v) => !v)}
+              placeholder="6 caractères minimum"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              autoComplete="new-password"
+              minLength={6}
+              required
+              {...aria}
+            />
           )}
         </FormField>
 
         <FormField label="Confirmer le nouveau mot de passe">
           {(id, aria) => (
-            <Input
+            <PasswordInput
               id={id}
-              type={showPwd ? 'text' : 'password'}
+              show={showPwd}
+              onToggleShow={() => setShowPwd((v) => !v)}
               placeholder="Répétez le nouveau mot de passe"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

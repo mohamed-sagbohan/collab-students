@@ -8,6 +8,7 @@ import { IconBadge } from '../../components/ui/IconBadge'
 import { FormField } from '../../components/ui/FormField'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { PasswordInput } from '../../components/ui/PasswordInput'
 
 export default function Register() {
   const { register } = useAuth()
@@ -91,9 +92,8 @@ export default function Register() {
 
         <FormField label="Mot de passe" hint="6 caractères minimum">
           {(id, aria) => (
-            <Input
+            <PasswordInput
               id={id}
-              type="password"
               placeholder="6 caractères minimum"
               value={form.password}
               onChange={update('password')}

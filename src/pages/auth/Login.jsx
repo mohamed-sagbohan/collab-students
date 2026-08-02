@@ -7,6 +7,7 @@ import { IconBadge } from '../../components/ui/IconBadge'
 import { FormField } from '../../components/ui/FormField'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { PasswordInput } from '../../components/ui/PasswordInput'
 
 export default function Login() {
   const { login } = useAuth()
@@ -74,9 +75,8 @@ export default function Login() {
               Mot de passe oublié ?
             </Link>
           </div>
-          <Input
+          <PasswordInput
             id={passwordId}
-            type="password"
             placeholder="••••••••"
             value={form.password}
             onChange={update('password')}
