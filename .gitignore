@@ -31,3 +31,6 @@ supabase/.temp
 test-results
 playwright-report
 e2e/.auth
+
+# Claude Code — lock de session, reecrit a chaque session (pid + sessionId)
+.claude/scheduled_tasks.lock
