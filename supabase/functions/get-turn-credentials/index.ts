@@ -5,16 +5,14 @@
 // demander, un appel se faisant toujours entre les deux.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeaders } from '../_shared/cors.ts'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+const ALLOW_HEADERS = 'authorization, x-client-info, apikey, content-type'
 
-function json(body: unknown, status = 200) {
+function json(req: Request, body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders(req, ALLOW_HEADERS), 'Content-Type': 'application/json' },
   })
 }
 
@@ -23,11 +21,12 @@ function json(body: unknown, status = 200) {
 const TTL_SECONDS = 4 * 60 * 60
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const cors = corsHeaders(req, ALLOW_HEADERS)
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   try {
     const authHeader = req.headers.get('Authorization')
-    if (!authHeader) return json({ error: 'Non authentifié' }, 401)
+    if (!authHeader) return json(req, { error: 'Non authentifié' }, 401)
 
     // Vérifie uniquement qu'il s'agit d'une session valide — pas de
     // restriction de rôle, apprenante et staff appellent l'un l'autre.
@@ -37,11 +36,11 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } },
     )
     const { data: { user }, error: authError } = await callerClient.auth.getUser()
-    if (authError || !user) return json({ error: 'Non authentifié' }, 401)
+    if (authError || !user) return json(req, { error: 'Non authentifié' }, 401)
 
     const appId = Deno.env.get('CLOUDFLARE_TURN_APP_ID')
     const appSecret = Deno.env.get('CLOUDFLARE_TURN_APP_SECRET')
-    if (!appId || !appSecret) return json({ error: 'TURN non configuré côté serveur' }, 500)
+    if (!appId || !appSecret) return json(req, { error: 'TURN non configuré côté serveur' }, 500)
 
     const cfRes = await fetch(
       `https://rtc.live.cloudflare.com/v1/turn/keys/${appId}/credentials/generate`,
@@ -52,11 +51,11 @@ Deno.serve(async (req) => {
       },
     )
     if (!cfRes.ok) {
-      return json({ error: `Cloudflare TURN : ${cfRes.status}` }, 502)
+      return json(req, { error: `Cloudflare TURN : ${cfRes.status}` }, 502)
     }
     const { iceServers } = await cfRes.json()
-    return json({ iceServers })
+    return json(req, { iceServers })
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Erreur inattendue' }, 500)
+    return json(req, { error: err instanceof Error ? err.message : 'Erreur inattendue' }, 500)
   }
 })

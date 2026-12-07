@@ -35,31 +35,49 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Captures du guide : lourdes et lazy-loadées — pas de pré-téléchargement.
         globIgnores: ['**/guide/**'],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-api',
-              expiration: { maxEntries: 100, maxAgeSeconds: 300 },
-              networkTimeoutSeconds: 5,
-            },
-          },
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'supabase-storage',
-              expiration: { maxEntries: 50, maxAgeSeconds: 86400 },
-            },
-          },
-        ],
+        // Pas de runtimeCaching sur les API Supabase : les réponses REST et
+        // les fichiers privés (chat, audio) ne doivent jamais rester dans le
+        // Cache Storage après une déconnexion sur un appareil partagé.
+        // Seul l'app shell (JS/CSS/HTML public) est précaché.
       },
     }),
   ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  build: {
+    // Vite 8 s'appuie sur Rolldown : `codeSplitting` remplace l'ancien
+    // `manualChunks` (déprécié). On isole les grosses dépendances pour que
+    // le chunk applicatif reste petit et que les vendors soient bien cachés.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'supabase-vendor',
+              test: /node_modules[\\/]@supabase[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'query-vendor',
+              test: /node_modules[\\/]@tanstack[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'ui-vendor',
+              test: /node_modules[\\/](lucide-react|class-variance-authority|clsx|tailwind-merge)[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
     },
   },
   server: {

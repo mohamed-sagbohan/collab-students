@@ -14,24 +14,39 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts'
+import { corsHeaders } from '../_shared/cors.ts'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
-}
+const ALLOW_HEADERS =
+  'authorization, x-client-info, apikey, content-type, x-cron-secret'
 
-function json(body: unknown, status = 200) {
+function json(req: Request, body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders(req, ALLOW_HEADERS), 'Content-Type': 'application/json' },
   })
 }
 
-function html(body: string, status = 200) {
+function html(req: Request, body: string, status = 200) {
   return new Response(body, {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8' },
+    headers: {
+      ...corsHeaders(req, ALLOW_HEADERS),
+      'Content-Type': 'text/html; charset=utf-8',
+      // Le lien de désinscription peut être ouvert depuis n'importe quel
+      // client mail : pas de fuite de l'URL via le Referer.
+      'Referrer-Policy': 'no-referrer',
+    },
   })
+}
+
+/** Échappe le texte injecté dans le corps HTML de l'email. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 }
 
 function adminClient() {
@@ -93,19 +108,19 @@ const MILESTONE_COPY: Record<number, { subject: string; heading: string; body: s
 // du compte. Un lot d'élèves inactives reste de toute façon petit.
 const SEND_DELAY_MS = 1_500
 
-async function sendReengagementEmails(): Promise<Response> {
+async function sendReengagementEmails(req: Request): Promise<Response> {
   const gmailUser = Deno.env.get('GMAIL_USER')
   const gmailPassword = Deno.env.get('GMAIL_APP_PASSWORD')
   const unsubscribeSecret = Deno.env.get('UNSUBSCRIBE_SECRET')
   const functionsUrl = Deno.env.get('SUPABASE_URL')
   const appUrl = Deno.env.get('APP_URL') // ex. https://collab-students.vercel.app
   if (!gmailUser || !gmailPassword || !unsubscribeSecret || !functionsUrl || !appUrl) {
-    return json({ error: 'Relance email non configurée côté serveur (secrets manquants)' }, 500)
+    return json(req, { error: 'Relance email non configurée côté serveur (secrets manquants)' }, 500)
   }
 
   const supabase = adminClient()
   const { data: due, error } = await supabase.rpc('get_students_due_reengagement')
-  if (error) return json({ error: error.message }, 500)
+  if (error) return json(req, { error: error.message }, 500)
 
   let sent = 0
   let failed = 0
@@ -113,7 +128,7 @@ async function sendReengagementEmails(): Promise<Response> {
   // Rien à envoyer aujourd'hui : ce sera le cas la plupart des jours une
   // fois le cron actif (peu d'élèves passent un palier le même jour) —
   // pas la peine d'ouvrir une connexion SMTP pour ne rien envoyer.
-  if (!due || due.length === 0) return json({ sent, failed })
+  if (!due || due.length === 0) return json(req, { sent, failed })
 
   // Une seule connexion SMTP réutilisée pour tout le lot : ouvrir/fermer
   // une connexion TLS par email serait plus lent ET plus « en rafale ».
@@ -139,12 +154,12 @@ async function sendReengagementEmails(): Promise<Response> {
         // — gain marginal avec un expéditeur Gmail perso, mais gratuit.
         const emailHtml = `
           <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #222;">
-            <p>Bonjour ${student.name ?? ''},</p>
+            <p>Bonjour ${escapeHtml(student.name ?? '')},</p>
             <p>${copy.body}</p>
-            <p>${appUrl}</p>
+            <p>${escapeHtml(appUrl)}</p>
             <p style="font-size: 12px; color: #888; margin-top: 32px;">
               Vous recevez cet email car vous êtes inscrite sur LearnIT.
-              <a href="${unsubscribeUrl}">Se désinscrire de ces rappels</a>.
+              <a href="${escapeHtml(unsubscribeUrl)}">Se désinscrire de ces rappels</a>.
             </p>
           </div>
         `
@@ -183,7 +198,7 @@ async function sendReengagementEmails(): Promise<Response> {
     }
   }
 
-  return json({ sent, failed })
+  return json(req, { sent, failed })
 }
 
 async function unsubscribe(req: Request): Promise<Response> {
@@ -193,25 +208,26 @@ async function unsubscribe(req: Request): Promise<Response> {
   const unsubscribeSecret = Deno.env.get('UNSUBSCRIBE_SECRET')
 
   if (!uid || !sig || !unsubscribeSecret) {
-    return html('<p>Lien de désinscription invalide.</p>', 400)
+    return html(req, '<p>Lien de désinscription invalide.</p>', 400)
   }
 
   const expected = await hmac(unsubscribeSecret, uid)
   if (!timingSafeEqual(expected, sig)) {
-    return html('<p>Lien de désinscription invalide.</p>', 400)
+    return html(req, '<p>Lien de désinscription invalide.</p>', 400)
   }
 
   const { error } = await adminClient()
     .from('profiles')
     .update({ reengagement_opt_out: true })
     .eq('id', uid)
-  if (error) return html('<p>Une erreur est survenue. Réessayez plus tard.</p>', 500)
+  if (error) return html(req, '<p>Une erreur est survenue. Réessayez plus tard.</p>', 500)
 
-  return html('<p>Vous êtes désinscrite des emails de relance LearnIT. Vous pouvez fermer cette page.</p>')
+  return html(req, '<p>Vous êtes désinscrite des emails de relance LearnIT. Vous pouvez fermer cette page.</p>')
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const cors = corsHeaders(req, ALLOW_HEADERS)
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   try {
     if (req.method === 'GET') return await unsubscribe(req)
@@ -220,13 +236,13 @@ Deno.serve(async (req) => {
       const cronSecret = Deno.env.get('CRON_SECRET')
       const provided = req.headers.get('x-cron-secret')
       if (!cronSecret || !provided || !timingSafeEqual(provided, cronSecret)) {
-        return json({ error: 'Non autorisé' }, 401)
+        return json(req, { error: 'Non autorisé' }, 401)
       }
-      return await sendReengagementEmails()
+      return await sendReengagementEmails(req)
     }
 
-    return json({ error: 'Méthode non supportée' }, 405)
+    return json(req, { error: 'Méthode non supportée' }, 405)
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Erreur inattendue' }, 500)
+    return json(req, { error: err instanceof Error ? err.message : 'Erreur inattendue' }, 500)
   }
 })

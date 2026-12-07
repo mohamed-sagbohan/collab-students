@@ -1,4 +1,13 @@
+import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
+
+// Identifiants E2E hors dépôt : .env.e2e est ignoré par Git.
+// (process.loadEnvFile existe à partir de Node 20.12.)
+try {
+  if (existsSync('.env.e2e')) process.loadEnvFile('.env.e2e')
+} catch {
+  // Environnement plus ancien : les variables doivent être exportées à la main.
+}
 
 /**
  * Tests E2E des parcours critiques (connexion, apprentissage, staff).

@@ -11,6 +11,15 @@ import { CallProvider } from './components/calls/CallProvider'
 import { router } from './routes'
 import './index.css'
 
+// Purge les anciens caches runtime Supabase créés par les versions
+// précédentes du service worker : ils pouvaient conserver des réponses
+// REST et des fichiers privés après une déconnexion. Le SW actuel ne les
+// recrée plus (voir vite.config.js).
+if ('caches' in window) {
+  void caches.delete('supabase-api')
+  void caches.delete('supabase-storage')
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { staleTime: 1000 * 60 * 5, retry: 1 },
@@ -32,9 +41,10 @@ createRoot(document.getElementById('root')).render(
             </ToastProvider>
           </ConfirmProvider>
         </AuthProvider>
-        {/* Sous Playwright (navigator.webdriver), le bouton flottant des
-            devtools recouvre le widget de chat et intercepte les clics. */}
-        {!navigator.webdriver && <ReactQueryDevtools initialIsOpen={false} />}
+        {/* Devtools uniquement en développement : en production, le bouton
+            flottant n'a rien à faire dans l'interface (et sous Playwright il
+            recouvrirait le widget de chat). */}
+        {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,

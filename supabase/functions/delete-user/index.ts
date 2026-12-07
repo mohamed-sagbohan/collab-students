@@ -3,28 +3,27 @@
 // auth.admin.deleteUser — la suppression cascade sur public.profiles.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeaders } from '../_shared/cors.ts'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+const ALLOW_HEADERS = 'authorization, x-client-info, apikey, content-type'
 
-function json(body, status = 200) {
+function json(req: Request, body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders(req, ALLOW_HEADERS), 'Content-Type': 'application/json' },
   })
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const cors = corsHeaders(req, ALLOW_HEADERS)
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   try {
     const { userId } = await req.json()
-    if (!userId) return json({ error: 'userId manquant' }, 400)
+    if (!userId) return json(req, { error: 'userId manquant' }, 400)
 
     const authHeader = req.headers.get('Authorization')
-    if (!authHeader) return json({ error: 'Non authentifié' }, 401)
+    if (!authHeader) return json(req, { error: 'Non authentifié' }, 401)
 
     // Client scopé à l'appelant, uniquement pour vérifier son identité et son rôle.
     const callerClient = createClient(
@@ -34,13 +33,13 @@ Deno.serve(async (req) => {
     )
 
     const { data: { user: caller }, error: callerError } = await callerClient.auth.getUser()
-    if (callerError || !caller) return json({ error: 'Non authentifié' }, 401)
+    if (callerError || !caller) return json(req, { error: 'Non authentifié' }, 401)
 
     const { data: role, error: roleError } = await callerClient.rpc('get_my_role')
-    if (roleError || role !== 'admin') return json({ error: 'Accès réservé aux administrateurs' }, 403)
+    if (roleError || role !== 'admin') return json(req, { error: 'Accès réservé aux administrateurs' }, 403)
 
     if (caller.id === userId) {
-      return json({ error: 'Vous ne pouvez pas supprimer votre propre compte' }, 400)
+      return json(req, { error: 'Vous ne pouvez pas supprimer votre propre compte' }, 400)
     }
 
     // Client service_role : seul habilité à supprimer un compte auth.users.
@@ -50,10 +49,10 @@ Deno.serve(async (req) => {
     )
 
     const { error: deleteError } = await adminClient.auth.admin.deleteUser(userId)
-    if (deleteError) return json({ error: deleteError.message }, 400)
+    if (deleteError) return json(req, { error: deleteError.message }, 400)
 
-    return json({ success: true })
+    return json(req, { success: true })
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Erreur inattendue' }, 500)
+    return json(req, { error: err instanceof Error ? err.message : 'Erreur inattendue' }, 500)
   }
 })

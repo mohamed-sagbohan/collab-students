@@ -12,6 +12,15 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+!.env.example
+!.env.e2e.example
+.vercel
+*.pem
+*.key
+
+# Configuration locale des outils : peut contenir des identifiants de test.
+.claude/settings.local.json
 
 # Supabase CLI local cache
 supabase/.temp
