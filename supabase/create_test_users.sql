@@ -4,7 +4,8 @@
 --
 -- ⚠️  Les mots de passe sont générés aléatoirement à chaque exécution :
 --     ce script RÉINITIALISE aussi le mot de passe des comptes existants.
---     Copiez les valeurs affichées dans les NOTICE vers .env.e2e
+--     Les valeurs s'affichent dans l'onglet « Results » (table temporaire
+--     e2e_test_credentials) et dans les NOTICE. Copiez-les vers .env.e2e
 --     (fichier ignoré par Git), puis ne les partagez jamais.
 --
 --   Apprenante : etudiant@learnit.fr
@@ -12,6 +13,14 @@
 -- ============================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- Rend les identifiants lisibles dans l'onglet Results : les NOTICE sont
+-- régulièrement masqués par l'éditeur SQL de Supabase.
+CREATE TEMP TABLE IF NOT EXISTS e2e_test_credentials (
+  email    TEXT PRIMARY KEY,
+  password TEXT NOT NULL
+);
+TRUNCATE e2e_test_credentials;
 
 DO $$
 DECLARE
@@ -103,4 +112,16 @@ BEGIN
   RAISE NOTICE 'E2E_STAFF_PASSWORD=%', v_instructor_pw;
   RAISE NOTICE '──────────────────────────────────────────────';
 
+  INSERT INTO e2e_test_credentials (email, password)
+  VALUES ('etudiant@learnit.fr', v_student_pw),
+         ('formateur@learnit.fr', v_instructor_pw)
+  ON CONFLICT (email) DO UPDATE SET password = EXCLUDED.password;
+
 END $$;
+
+-- Résultat visible dans l'onglet « Results » : recopier ces deux mots de
+-- passe dans .env.e2e, puis fermer la session (la table TEMP disparaît).
+SELECT email, password
+FROM e2e_test_credentials
+ORDER BY email;
+
