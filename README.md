@@ -233,8 +233,12 @@ Points d'attention :
 - `playwright.config.js` charge `.env.e2e` (ignoré par Git) : aucun mot de
   passe n'est versionné. Les comptes viennent de
   `supabase/create_test_users.sql`.
-- Le CAPTCHA Turnstile actif en production bloque les connexions automatisées :
-  c'est voulu. En local, ne pas définir `VITE_TURNSTILE_SITE_KEY`.
+- La protection CAPTCHA de Supabase s'applique **au niveau du projet**, pas du
+  front : si elle est active sur le projet visé par `.env`, toute connexion
+  renvoie `captcha_failed`, même en local et même quand
+  `VITE_TURNSTILE_SITE_KEY` n'est pas défini (vérifié en pratique). Pour lancer
+  les e2e : utiliser un projet de staging sans CAPTCHA, ou désactiver
+  temporairement *Authentication → Attack Protection*, puis la réactiver.
 - `fullyParallel: false` et `workers: 1` : les sessions sont partagées, les tests
   sont sérialisés volontairement.
 
