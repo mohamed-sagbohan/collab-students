@@ -18,27 +18,38 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
-    supabase.auth.getSession()
-      .then(({ data: { session } }) => {
-        setUser(session?.user ?? null)
-        if (session?.user) {
-          fetchProfile(session.user.id).finally(() => setLoading(false))
-        } else {
-          setLoading(false)
-        }
-      })
-      .catch(() => setLoading(false))
+    let cancelled = false
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const applySession = (session) => {
+      if (cancelled) return
       setUser(session?.user ?? null)
-      if (session?.user) {
-        fetchProfile(session.user.id)
-      } else {
+      if (!session?.user) {
         setProfile(null)
+        setLoading(false)
+        return
       }
+      fetchProfile(session.user.id).finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    }
+
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => applySession(session))
+      .catch(() => { if (!cancelled) setLoading(false) })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // INITIAL_SESSION est déjà couvert par getSession() ci-dessus.
+      if (event === 'INITIAL_SESSION') return
+      // On diffère : le callback est exécuté pendant que Supabase tient son
+      // verrou d'authentification, et fetchProfile rappelle le client
+      // (interblocage possible, page bloquée sur « Chargement... »).
+      setTimeout(() => applySession(session), 0)
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      cancelled = true
+      subscription.unsubscribe()
+    }
   }, [])
 
   // captchaToken (optionnel) : jeton Turnstile exigé par Supabase quand la

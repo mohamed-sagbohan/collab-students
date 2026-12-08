@@ -15,7 +15,7 @@ test.describe('Connexion', () => {
   test('identifiants invalides → message d’erreur', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('Adresse email').fill('inconnu@learnit.fr')
-    await page.getByLabel('Mot de passe').fill('mauvais-mot-de-passe')
+    await page.getByLabel('Mot de passe', { exact: true }).fill('mauvais-mot-de-passe')
     await page.getByRole('button', { name: 'Se connecter' }).click()
     await expect(page.getByRole('alert')).toContainText('Email ou mot de passe incorrect')
   })
@@ -23,7 +23,7 @@ test.describe('Connexion', () => {
   test('connexion apprenante → tableau de bord', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('Adresse email').fill(STUDENT.email)
-    await page.getByLabel('Mot de passe').fill(STUDENT.password)
+    await page.getByLabel('Mot de passe', { exact: true }).fill(STUDENT.password)
     await page.getByRole('button', { name: 'Se connecter' }).click()
     await page.waitForURL('**/dashboard')
     await expect(page.getByRole('heading', { name: STUDENT.name, exact: false })).toBeVisible()

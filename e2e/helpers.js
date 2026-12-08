@@ -39,6 +39,6 @@ export const STAFF_STATE = 'e2e/.auth/staff.json'
 export async function login(page, { email, password }) {
   await page.goto('/login')
   await page.getByLabel('Adresse email').fill(email)
-  await page.getByLabel('Mot de passe').fill(password)
+  await page.getByLabel('Mot de passe', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
 }

@@ -42,9 +42,11 @@ createRoot(document.getElementById('root')).render(
           </ConfirmProvider>
         </AuthProvider>
         {/* Devtools uniquement en développement : en production, le bouton
-            flottant n'a rien à faire dans l'interface (et sous Playwright il
-            recouvrirait le widget de chat). */}
-        {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+            flottant n'a rien à faire dans l'interface. Placé en bas à gauche
+            car le widget de chat occupe le coin inférieur droit. */}
+        {import.meta.env.DEV && (
+          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+        )}
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,
