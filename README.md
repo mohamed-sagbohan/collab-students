@@ -329,6 +329,7 @@ public/              assets statiques, captures du guide, robots/sitemap
 | Symptôme | Cause probable |
 |---|---|
 | Écran blanc au démarrage | `.env` absent ou variables `VITE_SUPABASE_*` manquantes |
+| Bouton « Se connecter » grisé / widget invisible | `VITE_TURNSTILE_SITE_KEY` invalide, widget supprimé ou domaine absent : recopier la site key du widget actif (dont le secret est dans Supabase) puis redéployer |
 | Connexion impossible en local | `VITE_TURNSTILE_SITE_KEY` défini sans secret Supabase, ou protection CAPTCHA activée côté Supabase |
 | Timeout Playwright avec `networkidle` | Le widget Turnstile maintient le réseau actif : utiliser `load` |
 | `EBUSY` / watcher qui crashe (Windows) | Ne pas écrire de fichiers à la racine pendant `npm run dev` |

@@ -36,14 +36,24 @@ function loadTurnstile() {
  * Les jetons sont à usage unique : remonter le composant (via `key`)
  * après un échec de soumission pour en obtenir un nouveau.
  */
-export function Turnstile({ onToken }) {
+export function Turnstile({ onToken, onFailure }) {
   const containerRef = useRef(null)
   const onTokenRef = useRef(onToken)
+  const onFailureRef = useRef(onFailure)
   onTokenRef.current = onToken
+  onFailureRef.current = onFailure
 
   useEffect(() => {
     let widgetId
     let cancelled = false
+    // Si Cloudflare ne répond pas (clé invalide, domaine non autorisé,
+    // réseau, extension), le widget reste invisible et ne rappelle jamais :
+    // sans ce garde-fou, le bouton « Se connecter » resterait grisé pour
+    // tout le monde. On signale l'échec au bout de 12 s.
+    const timer = setTimeout(() => {
+      if (!cancelled) onFailureRef.current?.()
+    }, 12_000)
+
     loadTurnstile()
       .then(() => {
         if (cancelled || !containerRef.current) return
@@ -51,14 +61,26 @@ export function Turnstile({ onToken }) {
           sitekey: SITE_KEY,
           theme: 'auto',
           language: 'fr',
-          callback: (token) => onTokenRef.current(token),
+          callback: (token) => {
+            clearTimeout(timer)
+            onTokenRef.current(token)
+          },
           'expired-callback': () => onTokenRef.current(null),
-          'error-callback': () => onTokenRef.current(null),
+          'error-callback': () => {
+            clearTimeout(timer)
+            onTokenRef.current(null)
+            onFailureRef.current?.()
+          },
         })
       })
-      .catch(() => onTokenRef.current(null))
+      .catch(() => {
+        clearTimeout(timer)
+        onTokenRef.current(null)
+        onFailureRef.current?.()
+      })
     return () => {
       cancelled = true
+      clearTimeout(timer)
       if (widgetId !== undefined) window.turnstile?.remove(widgetId)
     }
   }, [])
@@ -75,14 +97,35 @@ export function Turnstile({ onToken }) {
  */
 export function useCaptcha() {
   const [token, setToken] = useState(null)
+  const [failed, setFailed] = useState(false)
   const [nonce, setNonce] = useState(0)
 
   return {
-    captcha: CAPTCHA_ENABLED ? <Turnstile key={nonce} onToken={setToken} /> : null,
+    captcha: CAPTCHA_ENABLED ? (
+      <div>
+        <Turnstile
+          key={nonce}
+          onToken={(value) => {
+            setToken(value)
+            if (value) setFailed(false)
+          }}
+          onFailure={() => setFailed(true)}
+        />
+        {failed && (
+          <p className="text-xs text-muted-foreground">
+            La vérification anti-robot n'a pas pu se charger. Vous pouvez tout de
+            même essayer de vous connecter.
+          </p>
+        )}
+      </div>
+    ) : null,
     captchaToken: token ?? undefined,
-    captchaReady: !CAPTCHA_ENABLED || !!token,
+    // Après un échec du widget, on n'enferme pas l'utilisateur : le serveur
+    // reste seul juge (il refusera si la protection CAPTCHA est active).
+    captchaReady: !CAPTCHA_ENABLED || !!token || failed,
     resetCaptcha: () => {
       setToken(null)
+      setFailed(false)
       setNonce((n) => n + 1)
     },
   }
