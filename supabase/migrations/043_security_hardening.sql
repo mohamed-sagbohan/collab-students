@@ -2,80 +2,66 @@
 -- Migration 043 — Durcissement sécurité
 -- Exécutez dans Supabase > SQL Editor (après la migration 042)
 --
--- 1) Fige le search_path des fonctions SECURITY DEFINER
---    (get_my_role, handle_new_user, award_badge, triggers).
--- 2) Réserve les RPC sensibles aux utilisateurs authentifiés :
---    par défaut PostgreSQL accorde EXECUTE à PUBLIC, donc à anon.
+-- ⚠️  Cette migration ne crée AUCUNE table : si l'éditeur affiche
+--     l'avertissement RLS, choisissez « Run without RLS ».
+--
+-- 1) Fige le search_path des fonctions SECURITY DEFINER.
+-- 2) Réserve les RPC sensibles aux utilisateurs authentifiés
+--    (par défaut PostgreSQL accorde EXECUTE à PUBLIC, donc à anon).
 -- 3) Empêche l'appel direct des fonctions internes
 --    (award_badge, cron d'expiration des appels, relances email).
 -- 4) Cache réellement questions.correct_answer et questions.explanation
 --    (la RLS limitait les lignes, pas les colonnes).
 -- 5) Vérifie l'accès au cours avant de tirer ou de corriger un QCM.
 --
--- Le script est idempotent et boucle sur TOUTES les surcharges des
--- fonctions listées : un reliquat d'ancienne signature en base ne peut
--- pas rester exécutable.
+-- Version sans DO/LOOP : chaque instruction est autonome et idempotente,
+-- l'éditeur SQL de Supabase n'a plus à découper un bloc PL/pgSQL.
 -- ============================================================
 
 -- ── 1. search_path figé sur les fonctions SECURITY DEFINER ─────
 -- Sans cela, une fonction peut résoudre des objets créés dans un schéma
 -- placé avant public dans le search_path de l'appelant.
 
-DO $$
-DECLARE
-  fn record;
-BEGIN
-  FOR fn IN
-    SELECT p.oid::regprocedure AS sig
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'
-      AND p.proname IN (
-        'get_my_role',
-        'handle_new_user',
-        'award_badge',
-        'trigger_exercise_badges',
-        'trigger_course_completion_badge',
-        'trigger_badge_notification',
-        'trigger_comment_reply_notification',
-        'trigger_chat_message_notification',
-        'trigger_chat_message_deleted',
-        'trigger_chat_message_edited',
-        'trigger_missed_call_notification'
-      )
-  LOOP
-    EXECUTE format('ALTER FUNCTION %s SET search_path = public', fn.sig);
-  END LOOP;
-END $$;
+ALTER FUNCTION public.get_my_role() SET search_path = public;
+ALTER FUNCTION public.handle_new_user() SET search_path = public;
+ALTER FUNCTION public.award_badge(uuid, text, uuid) SET search_path = public;
+ALTER FUNCTION public.trigger_exercise_badges() SET search_path = public;
+ALTER FUNCTION public.trigger_course_completion_badge() SET search_path = public;
+ALTER FUNCTION public.trigger_badge_notification() SET search_path = public;
+ALTER FUNCTION public.trigger_comment_reply_notification() SET search_path = public;
+ALTER FUNCTION public.trigger_chat_message_notification() SET search_path = public;
+ALTER FUNCTION public.trigger_chat_message_deleted() SET search_path = public;
+ALTER FUNCTION public.trigger_chat_message_edited() SET search_path = public;
+ALTER FUNCTION public.trigger_missed_call_notification() SET search_path = public;
 
 -- ── 2. RPC accessibles uniquement aux sessions authentifiées ───
 
-DO $$
-DECLARE
-  fn record;
-BEGIN
-  FOR fn IN
-    SELECT p.oid::regprocedure AS sig
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'
-      AND p.proname IN (
-        'get_exercise_attempt',
-        'submit_qcm_result',
-        'get_or_create_my_conversation',
-        'get_staff_conversations',
-        'set_conversation_archived',
-        'delete_chat_message',
-        'get_students_directory',
-        'staff_get_or_create_conversation',
-        'get_staff_calls'
-      )
-  LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', fn.sig);
-    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon', fn.sig);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', fn.sig);
-  END LOOP;
-END $$;
+REVOKE ALL ON FUNCTION public.get_exercise_attempt(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_exercise_attempt(uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.submit_qcm_result(uuid, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_qcm_result(uuid, jsonb) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_or_create_my_conversation() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_or_create_my_conversation() TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_staff_conversations(boolean, text, integer, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_staff_conversations(boolean, text, integer, integer) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.set_conversation_archived(uuid, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_conversation_archived(uuid, boolean) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.delete_chat_message(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.delete_chat_message(uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_students_directory() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_students_directory() TO authenticated;
+
+REVOKE ALL ON FUNCTION public.staff_get_or_create_conversation(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.staff_get_or_create_conversation(uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_staff_calls(text, text, text, integer, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_staff_calls(text, text, text, integer, integer) TO authenticated;
 
 -- ── 3. Fonctions internes : plus aucun appel RPC direct ────────
 -- award_badge n'est appelée que par les triggers (SECURITY DEFINER) :
@@ -84,40 +70,13 @@ END $$;
 -- expire_stale_ringing_calls et get_students_due_reengagement sont
 -- déclenchées par pg_cron / le service_role.
 
-DO $$
-DECLARE
-  fn record;
-BEGIN
-  FOR fn IN
-    SELECT p.oid::regprocedure AS sig
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'
-      AND p.proname IN (
-        'award_badge',
-        'expire_stale_ringing_calls',
-        'get_students_due_reengagement'
-      )
-  LOOP
-    EXECUTE format(
-      'REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated',
-      fn.sig
-    );
-  END LOOP;
+REVOKE ALL ON FUNCTION public.award_badge(uuid, text, uuid) FROM PUBLIC, anon, authenticated;
 
-  FOR fn IN
-    SELECT p.oid::regprocedure AS sig
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'
-      AND p.proname IN (
-        'expire_stale_ringing_calls',
-        'get_students_due_reengagement'
-      )
-  LOOP
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', fn.sig);
-  END LOOP;
-END $$;
+REVOKE ALL ON FUNCTION public.expire_stale_ringing_calls() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.expire_stale_ringing_calls() TO service_role;
+
+REVOKE ALL ON FUNCTION public.get_students_due_reengagement() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_students_due_reengagement() TO service_role;
 
 -- ── 4. get_exercise_attempt : session + accès au cours vérifiés ─
 
@@ -261,7 +220,4 @@ GRANT SELECT (
 -- ── 7. Recharge le cache de schéma PostgREST ───────────────────
 NOTIFY pgrst, 'reload schema';
 
-DO $$
-BEGIN
-  RAISE NOTICE '✅ Migration 043 terminée : search_path figé, RPC staff/élève protégées, réponses de quiz masquées.';
-END $$;
+-- Fin. Résultat attendu : « Success. No rows returned ».

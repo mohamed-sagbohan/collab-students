@@ -101,7 +101,8 @@ Sans fichier `.env` valide, `createClient` échoue au démarrage (écran blanc).
 ### Secrets des Edge Functions
 
 Ces valeurs ne vont **pas** dans le `.env` du front. Elles se configurent côté
-Supabase avec `supabase secrets set` (voir [Edge Functions](#edge-functions)) :
+Supabase (Project Settings → Edge Functions → Secrets, ou `supabase secrets set`
+— voir [Edge Functions](#edge-functions)) :
 
 | Secret | Fonction | Rôle |
 |---|---|---|
@@ -146,21 +147,40 @@ créer le secret Vault `reengagement_cron_secret` avec la même valeur que
 
 ## Edge Functions
 
+Chaque fonction est **autonome** : le helper CORS est recopié en tête de
+chaque `index.ts` (il n'y a plus de dossier `_shared`). C'est volontaire —
+le déploiement peut ainsi se faire depuis l'éditeur du dashboard, qui ne
+sait pas résoudre d'import relatif hors du fichier.
+
+### Méthode 1 — Dashboard (aucun outil à installer)
+
+1. Dashboard → **Edge Functions** → cliquer sur la fonction.
+2. Onglet **Code** → remplacer tout le contenu par le fichier local
+   (`supabase/functions/<nom>/index.ts`).
+3. **Deploy**.
+4. Pour `reengagement-emails` **uniquement** : onglet **Settings** →
+   désactiver **Enforce JWT verification** (équivalent de
+   `verify_jwt = false`). Les deux autres fonctions gardent la
+   vérification JWT active.
+
+### Méthode 2 — CLI
+
 ```bash
 # Lier le dépôt au projet Supabase
 supabase link --project-ref <project-ref>
 
-# Déployer
-supabase functions deploy delete-user
-supabase functions deploy get-turn-credentials
-supabase functions deploy reengagement-emails
+# Déployer les 3 fonctions (--use-api : pas besoin de Docker)
+supabase functions deploy --use-api
+```
 
-# Secrets (exemple — sous PowerShell, garder la commande sur une seule ligne)
-supabase secrets set \
-  CLOUDFLARE_TURN_APP_ID=... CLOUDFLARE_TURN_APP_SECRET=... \
-  GMAIL_USER=... GMAIL_APP_PASSWORD=... \
-  CRON_SECRET=... UNSUBSCRIBE_SECRET=... \
-  APP_URL=https://collab-students.vercel.app
+Les secrets se posent dans **Project Settings → Edge Functions → Secrets**
+(ou `supabase secrets set NOM=valeur`, une seule ligne sous PowerShell) :
+
+```bash
+supabase secrets set APP_URL=https://collab-students.vercel.app
+
+# Les autres secrets, sur une seule ligne (PowerShell n'aime pas \ en fin de ligne)
+supabase secrets set CLOUDFLARE_TURN_APP_ID=... CLOUDFLARE_TURN_APP_SECRET=... GMAIL_USER=... GMAIL_APP_PASSWORD=... CRON_SECRET=... UNSUBSCRIBE_SECRET=...
 ```
 
 | Fonction | Authentification | Rôle |
@@ -169,8 +189,10 @@ supabase secrets set \
 | `get-turn-credentials` | JWT (tout utilisateur connecté) | Identifiants TURN à durée de vie limitée |
 | `reengagement-emails` | `x-cron-secret` (POST) ou HMAC (GET désinscription) | Relances J+3 / J+7 / J+14 |
 
-`reengagement-emails` a `verify_jwt = false` dans `supabase/config.toml` car elle
-gère elle-même son authentification (cron et lien de désinscription).
+`reengagement-emails` doit avoir `verify_jwt = false` car elle gère elle-même son
+authentification (cron et lien de désinscription). Avec la CLI, c'est appliqué
+automatiquement depuis `supabase/config.toml` ; avec le dashboard, il faut
+désactiver **Enforce JWT verification** dans l'onglet *Settings* de la fonction.
 
 ---
 

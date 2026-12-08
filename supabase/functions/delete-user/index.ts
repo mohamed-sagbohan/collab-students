@@ -3,7 +3,46 @@
 // auth.admin.deleteUser — la suppression cascade sur public.profiles.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { corsHeaders } from '../_shared/cors.ts'
+
+// ── CORS (bloc dupliqué dans les 3 fonctions) ────────────────────
+// N'autorise que les origines listées dans APP_URL, plus localhost en
+// développement. Cette copie locale est volontaire : le déploiement se
+// fait via l'éditeur du dashboard, qui ne sait pas résoudre
+// ../_shared/cors.ts. Garder ce bloc identique dans les trois fichiers.
+const DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:4173',
+]
+
+function corsHeaders(req: Request, allowHeaders: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Headers': allowHeaders,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    Vary: 'Origin',
+  }
+
+  const origin = (req.headers.get('origin') ?? '').replace(/\/+$/, '')
+  const appOrigins = (Deno.env.get('APP_URL') ?? '')
+    .split(',')
+    .map((value) => value.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+
+  // Origine connue : on la renvoie telle quelle (jamais « * »).
+  if (origin && (appOrigins.includes(origin) || DEV_ORIGINS.includes(origin))) {
+    headers['Access-Control-Allow-Origin'] = origin
+    return headers
+  }
+
+  // APP_URL pas encore configuré : rétro-compatibilité explicite.
+  if (appOrigins.length === 0) {
+    headers['Access-Control-Allow-Origin'] = '*'
+    console.warn('APP_URL absent : CORS des Edge Functions ouvert à toutes les origines.')
+  }
+
+  return headers
+}
 
 const ALLOW_HEADERS = 'authorization, x-client-info, apikey, content-type'
 
