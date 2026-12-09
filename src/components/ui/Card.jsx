@@ -8,18 +8,16 @@ const PADDINGS = {
 }
 
 /**
- * Carte de base — bordure, fond, radius et ombre cohérents partout.
- * `interactive` ajoute l'élévation au survol (désactivée si l'utilisateur
- * préfère réduire les animations).
+ * Carte de base — filet 1 px, rayon 8 px, ombre unique très basse.
+ * `interactive` change le filet au survol, sans déplacement ni zoom.
  */
 export function Card({ as: Tag = 'div', interactive = false, padding = 'md', className, children, ...props }) {
   return (
     <Tag
       className={cn(
-        'bg-card border border-border rounded-3xl shadow-card',
+        'bg-card border border-border rounded-lg shadow-card',
         PADDINGS[padding] ?? PADDINGS.md,
-        interactive &&
-          'transition-all duration-200 hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        interactive && 'transition-colors hover:border-primary/40',
         className
       )}
       {...props}

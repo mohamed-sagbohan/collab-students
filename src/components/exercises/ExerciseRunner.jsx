@@ -1,13 +1,12 @@
 import { useState, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { XCircle, CheckCircle, Play, RotateCcw, Trophy, Target, ChevronRight, AlertCircle, AlertTriangle, BookOpen, ClipboardList, Lightbulb, Clock, Keyboard, Check, X } from 'lucide-react'
+import { XCircle, CheckCircle, Play, RotateCcw, ChevronRight, AlertCircle, AlertTriangle, BookOpen, Lightbulb, Clock, Keyboard, Check, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
 import { Skeleton } from '../Skeleton'
 import { Button } from '../ui/Button'
 import { useToast } from '../ui/Toast'
-import { ProgressRing } from '../ui/ProgressRing'
-import { Confetti } from '../ui/Confetti'
+import { ProgressBar } from '../ui/ProgressBar'
 import ExerciseTimer from '../ExerciseTimer'
 import TypingExercise from './TypingExercise'
 
@@ -20,31 +19,39 @@ function QuestionQCM({ question, selected, onSelect, disabled }) {
     : JSON.parse(question.options ?? '[]')
 
   return (
-    <div className="space-y-2.5">
-      <p className="font-bold text-foreground text-base leading-snug mb-4">{question.question}</p>
-      {options.map((opt) => {
-        const isSelected = selected === opt
-        return (
-          <button
-            key={opt}
-            onClick={() => !disabled && onSelect(opt)}
-            disabled={disabled}
-            className={`w-full flex items-center text-left px-4 py-3.5 rounded-xl border text-sm font-medium transition-all ${
-              isSelected
-                ? 'bg-primary/10 border-primary text-primary scale-[1.01]'
-                : 'bg-card border-border text-foreground hover:border-primary/40 hover:bg-primary/5'
-            } disabled:opacity-60 disabled:cursor-not-allowed disabled:scale-100`}
-          >
-            <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full border text-xs font-bold mr-3 shrink-0 transition-colors ${
-              isSelected ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground'
-            }`}>
-              {String.fromCharCode(65 + options.indexOf(opt))}
-            </span>
-            <span className="flex-1">{opt}</span>
-            {isSelected && <Check className="w-4 h-4 shrink-0 ml-2 animate-in zoom-in duration-200" />}
-          </button>
-        )
-      })}
+    <div>
+      <p className="mb-4 text-base font-medium leading-snug text-foreground">{question.question}</p>
+      <div className="space-y-2">
+        {options.map((opt) => {
+          const isSelected = selected === opt
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => !disabled && onSelect(opt)}
+              disabled={disabled}
+              aria-pressed={isSelected}
+              className={`flex min-h-11 w-full items-center rounded-lg border px-4 py-3 text-left text-base transition-colors ${
+                isSelected
+                  ? 'border-foreground bg-muted text-foreground'
+                  : 'border-border bg-card text-foreground hover:border-muted-foreground/60'
+              } disabled:cursor-not-allowed disabled:opacity-60`}
+            >
+              <span
+                className={`mr-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs font-medium ${
+                  isSelected
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'border-border text-muted-foreground'
+                }`}
+              >
+                {String.fromCharCode(65 + options.indexOf(opt))}
+              </span>
+              <span className="flex-1">{opt}</span>
+              {isSelected && <Check className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -55,27 +62,28 @@ function QuestionQCM({ question, selected, onSelect, disabled }) {
 function QuestionVraiFaux({ question, selected, onSelect, disabled }) {
   return (
     <div>
-      <p className="font-bold text-foreground text-base leading-snug mb-5">{question.question}</p>
+      <p className="mb-5 text-base font-medium leading-snug text-foreground">{question.question}</p>
       <div className="grid grid-cols-2 gap-3">
         {['Vrai', 'Faux'].map((opt) => {
           const isSelected = selected === opt
           return (
             <button
               key={opt}
+              type="button"
               onClick={() => !disabled && onSelect(opt)}
               disabled={disabled}
-              className={`flex items-center justify-center gap-2 py-5 rounded-xl border text-base font-bold transition-all motion-reduce:transition-none ${
+              aria-pressed={isSelected}
+              className={`flex min-h-16 items-center justify-center gap-2 rounded-lg border text-base transition-colors ${
                 isSelected
-                  ? opt === 'Vrai'
-                    ? 'bg-success/10 border-success text-success scale-[1.02]'
-                    : 'bg-destructive/10 border-destructive text-destructive scale-[1.02]'
-                  : 'bg-card border-border text-foreground hover:border-primary/40 hover:bg-primary/5'
-              } disabled:opacity-60 disabled:cursor-not-allowed disabled:scale-100`}
+                  ? 'border-foreground bg-muted text-foreground'
+                  : 'border-border bg-card text-foreground hover:border-muted-foreground/60'
+              } disabled:cursor-not-allowed disabled:opacity-60`}
             >
-              {opt === 'Vrai'
-                ? <Check className={`w-5 h-5 ${isSelected ? 'animate-in zoom-in duration-200' : ''}`} />
-                : <X className={`w-5 h-5 ${isSelected ? 'animate-in zoom-in duration-200' : ''}`} />
-              }
+              {opt === 'Vrai' ? (
+                <Check className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <X className="h-5 w-5" aria-hidden="true" />
+              )}
               {opt}
             </button>
           )
@@ -108,100 +116,81 @@ function QuizResults({ questions, qcmResult, timeUp, onRetry }) {
 
   const tier = pct >= 80 ? 'success' : pct >= 50 ? 'warning' : 'destructive'
   const scoreColor = { success: 'text-success', warning: 'text-warning', destructive: 'text-destructive' }[tier]
-  const scoreBg = {
-    success: 'bg-success/10 border-success/20',
-    warning: 'bg-warning/10 border-warning/20',
-    destructive: 'bg-destructive/10 border-destructive/20',
-  }[tier]
-  const TierIcon = pct >= 80 ? Trophy : pct >= 50 ? Target : BookOpen
+  const verdict =
+    pct >= 80
+      ? 'Excellent travail. Vous maîtrisez cette leçon.'
+      : pct >= 50
+        ? 'C’est en bonne voie. Relisez les points manqués, puis réessayez.'
+        : 'Relisez la leçon, puis réessayez. Vous allez y arriver.'
 
   return (
-    <div className="relative space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <Confetti active={pct >= 80} />
-
-      {/* En-tête de la fiche — bilan à l'écran uniquement, non téléchargeable */}
-      <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center shrink-0">
-          <ClipboardList className="w-4 h-4 text-primary" aria-hidden="true" />
-        </div>
-        <h3 className="text-sm font-bold text-foreground">Fiche de résultats</h3>
-      </div>
-
+    <div className="space-y-6">
       {timeUp && (
-        <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium px-4 py-3 rounded-xl">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           Temps écoulé — exercice soumis automatiquement
         </div>
       )}
 
-      {/* Score global — mis en scène */}
-      <div className={`${scoreBg} border rounded-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none`}>
-        <ProgressRing
+      {/* Score global */}
+      <div className="border-b border-border pb-6">
+        <p className="text-sm text-muted-foreground">Fiche de résultats</p>
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className={`type-h1 tabular-nums ${scoreColor}`}>{pct} %</p>
+          <p className="text-sm text-muted-foreground">
+            {correct} sur {total} bonne{correct > 1 ? 's' : ''} réponse{correct > 1 ? 's' : ''}
+          </p>
+        </div>
+        <ProgressBar
+          className="mt-4"
           value={pct}
-          size={96}
           variant={tier}
-          ariaLabel={`Score : ${pct} %`}
-          className="mx-auto mb-3"
-        >
-          <TierIcon className={`w-8 h-8 ${scoreColor}`} aria-hidden="true" />
-        </ProgressRing>
-        <p className={`text-4xl font-extrabold ${scoreColor}`}>{pct}%</p>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {correct}/{total} bonnes réponses
-        </p>
-        <p className={`text-sm font-semibold mt-2 ${scoreColor}`}>
-          {pct >= 80 ? 'Excellent travail, bravo !' : pct >= 50 ? 'Pas mal, continuez !' : 'Relisez la leçon et réessayez — vous allez y arriver.'}
-        </p>
+          label={`Score : ${pct} %`}
+        />
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{verdict}</p>
       </div>
 
-      {/* Détail question par question — apparition échelonnée */}
-      <div className="space-y-3">
+      {/* Détail question par question */}
+      <ol className="divide-y divide-border border-b border-border">
         {scored.map((q, i) => (
-          <div
-            key={q.id}
-            style={{ animationDelay: `${Math.min(i, 8) * 80 + 200}ms` }}
-            className={`rounded-xl border p-4 animate-in fade-in slide-in-from-bottom-1 duration-300 motion-reduce:animate-none ${
-              q.isCorrect ? 'bg-success/5 border-success/20' : 'bg-destructive/5 border-destructive/20'
-            }`}
-          >
+          <li key={q.id} className="py-4">
             <div className="flex items-start gap-3">
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${q.isCorrect ? 'bg-success/15' : 'bg-destructive/15'}`}>
-                {q.isCorrect
-                  ? <CheckCircle className="w-4 h-4 text-success" aria-hidden="true" />
-                  : <XCircle className="w-4 h-4 text-destructive" aria-hidden="true" />
-                }
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-foreground mb-1.5">
-                  Q{i + 1} — {q.question}
+              {q.isCorrect ? (
+                <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+              ) : (
+                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="mb-1.5 text-base font-medium leading-snug text-foreground">
+                  {i + 1}. {q.question}
                 </p>
                 {q.userAnswer && !q.isCorrect && (
-                  <p className="text-xs text-destructive mb-1">
-                    Votre réponse : <span className="font-semibold">{q.userAnswer}</span>
+                  <p className="mb-1 text-sm text-destructive">
+                    Votre réponse : <span className="font-medium">{q.userAnswer}</span>
                   </p>
                 )}
                 {!q.isCorrect && (
-                  <p className="text-xs text-success">
-                    Bonne réponse : <span className="font-semibold">{q.correct_answer}</span>
+                  <p className="text-sm text-success">
+                    Bonne réponse : <span className="font-medium">{q.correct_answer}</span>
                   </p>
                 )}
                 {!q.userAnswer && (
-                  <p className="text-xs text-muted-foreground italic">Sans réponse</p>
+                  <p className="text-sm italic text-muted-foreground">Sans réponse</p>
                 )}
                 {!q.isCorrect && q.explanation && (
-                  <div className="flex items-start gap-1.5 mt-2 bg-muted/50 rounded-lg px-3 py-2">
-                    <Lightbulb className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
-                    <p className="text-xs text-muted-foreground leading-relaxed">{q.explanation}</p>
+                  <div className="mt-2 flex items-start gap-2 rounded-md border border-border bg-muted px-3 py-2">
+                    <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <p className="text-sm leading-relaxed text-muted-foreground">{q.explanation}</p>
                   </div>
                 )}
               </div>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <Button size="lg" onClick={onRetry} className="w-full">
-        <RotateCcw className="w-4 h-4" aria-hidden="true" /> Réessayer
+      <Button size="lg" onClick={onRetry} className="w-full sm:w-auto">
+        <RotateCcw className="h-4 w-4" aria-hidden="true" /> Réessayer
       </Button>
     </div>
   )
@@ -214,57 +203,51 @@ function ExerciseIdle({ exercise, questionCount, onStart, onStartTraining }) {
   const hasDactylo = exercise.questions?.some((q) => q.type === 'dactylographie')
 
   return (
-    <div className="text-center py-6">
-      <div className="w-16 h-16 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
-        <Play className="w-7 h-7 text-primary" />
-      </div>
-      <h3 className="font-extrabold text-foreground text-lg mb-2">{exercise.title}</h3>
-      <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground mb-6 flex-wrap">
-        <span>{questionCount} question{questionCount !== 1 ? 's' : ''}</span>
+    <div>
+      <h3 className="text-lg font-medium text-foreground">{exercise.title}</h3>
+      <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <span>
+          {questionCount} question{questionCount !== 1 ? 's' : ''}
+        </span>
         {exercise.duration_seconds && (
-          <>
-            <span>·</span>
-            <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              {Math.floor(exercise.duration_seconds / 60) > 0
-                ? `${Math.floor(exercise.duration_seconds / 60)} min`
-                : ''} {exercise.duration_seconds % 60 > 0 ? `${exercise.duration_seconds % 60} sec` : ''}
-            </span>
-          </>
+          <span className="flex items-center gap-1.5">
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            {Math.floor(exercise.duration_seconds / 60) > 0
+              ? `${Math.floor(exercise.duration_seconds / 60)} min`
+              : ''}{' '}
+            {exercise.duration_seconds % 60 > 0 ? `${exercise.duration_seconds % 60} sec` : ''}
+          </span>
         )}
         {hasDactylo && (
-          <>
-            <span>·</span>
-            <span className="flex items-center gap-1">
-              <Keyboard className="w-3.5 h-3.5" />
-              Exercice de frappe
-            </span>
-          </>
+          <span className="flex items-center gap-1.5">
+            <Keyboard className="h-4 w-4" aria-hidden="true" />
+            Exercice de frappe
+          </span>
         )}
-      </div>
+      </p>
 
       {exercise.duration_seconds && !hasDactylo && (
-        <p className="flex items-center gap-1.5 text-xs text-warning bg-warning/10 border border-warning/20 rounded-xl px-4 py-2 mb-6 inline-flex">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          Soumission automatique à la fin du temps imparti
+        <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Soumission automatique à la fin du temps imparti.
         </p>
       )}
 
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-        <Button size="lg" onClick={onStart} className="px-7 font-bold">
-          <Play className="w-4 h-4" aria-hidden="true" />
-          {hasDactylo ? 'Mode examen' : 'Commencer l\'exercice'}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Button size="lg" onClick={onStart}>
+          <Play className="h-4 w-4" aria-hidden="true" />
+          {hasDactylo ? 'Mode examen' : 'Commencer l’exercice'}
         </Button>
         {hasDactylo && (
-          <Button size="lg" variant="secondary" onClick={onStartTraining} className="px-7 font-bold">
-            <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
+          <Button size="lg" variant="secondary" onClick={onStartTraining}>
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
             Mode entraînement
           </Button>
         )}
       </div>
 
       {hasDactylo && (
-        <p className="text-xs text-muted-foreground mt-4 max-w-xs mx-auto">
+        <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
           Mode entraînement : sans chronomètre, à votre rythme. Résultats et progression enregistrés dans les deux modes.
         </p>
       )}
@@ -408,8 +391,8 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
   /* ── CORRECTION EN COURS ── */
   if (phase === 'grading') {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 animate-in fade-in duration-200">
-        <div className="w-9 h-9 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      <div className="flex flex-col items-center justify-center gap-3 py-16">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-primary border-t-transparent" />
         <p className="text-sm text-muted-foreground">Correction en cours…</p>
       </div>
     )
@@ -441,8 +424,8 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
           />
         )}
         {trainingMode && (
-          <div className="flex items-center gap-2 text-xs text-primary bg-primary/10 border border-primary/20 rounded-xl px-4 py-2 w-fit">
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex w-fit items-center gap-2 rounded-md border border-border bg-muted px-3 py-1.5 text-sm text-muted-foreground">
+            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
             Mode entraînement — sans limite de temps
           </div>
         )}
@@ -466,13 +449,13 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
       </div>
 
       {/* Question courante */}
-      <div key={currentQuestion?.id} className="animate-in fade-in slide-in-from-right-2 duration-300">
+      <div key={currentQuestion?.id}>
         {isDactylo ? (
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+            <p className="mb-1 text-sm text-muted-foreground">
               Exercice de dactylographie
             </p>
-            <p className="font-bold text-foreground mb-4">{currentQuestion.question}</p>
+            <p className="mb-4 text-base font-medium text-foreground">{currentQuestion.question}</p>
             <TypingExercise
               text={currentQuestion.correct_answer}
               timeUp={timeUp}
@@ -484,7 +467,7 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
           </div>
         ) : currentQuestion?.type === 'qcm' ? (
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+            <p className="mb-2 text-sm text-muted-foreground">
               Question à choix multiple
             </p>
             <QuestionQCM
@@ -505,8 +488,8 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
           </div>
         ) : currentQuestion?.type === 'vrai_faux' ? (
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-              Vrai ou Faux
+            <p className="mb-2 text-sm text-muted-foreground">
+              Vrai ou faux
             </p>
             <QuestionVraiFaux
               question={currentQuestion}

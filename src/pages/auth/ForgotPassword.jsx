@@ -1,10 +1,9 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { Mail, ArrowLeft, CheckCircle } from 'lucide-react'
+import { ArrowLeft, CheckCircle } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useCaptcha } from '../../components/Turnstile'
 import { translateAuthError } from '../../lib/authErrors'
-import { IconBadge } from '../../components/ui/IconBadge'
 import { FormField } from '../../components/ui/FormField'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -35,20 +34,20 @@ export default function ForgotPassword() {
   if (sent) {
     return (
       <div className="text-center">
-        <IconBadge icon={CheckCircle} size="lg" className="mx-auto mb-5" />
-        <h2 className="text-xl font-bold text-foreground mb-2">Email envoyé !</h2>
-        <p className="text-muted-foreground text-sm mb-2">
+        <CheckCircle className="mx-auto mb-5 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+        <h1 className="type-h3 mb-2 text-foreground">Email envoyé</h1>
+        <p className="mb-2 text-sm leading-relaxed text-muted-foreground">
           Un lien de réinitialisation a été envoyé à{' '}
-          <strong className="text-foreground">{email}</strong>.
+          <strong className="font-semibold text-foreground">{email}</strong>.
         </p>
-        <p className="text-muted-foreground text-sm mb-8">
+        <p className="mb-8 text-sm text-muted-foreground">
           Vérifiez votre boîte de réception (et vos spams).
         </p>
         <Link
           to="/login"
-          className="inline-flex items-center gap-2 text-sm text-primary font-semibold hover:underline"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Retour à la connexion
         </Link>
       </div>
@@ -58,9 +57,8 @@ export default function ForgotPassword() {
   return (
     <>
       <div className="mb-8">
-        <IconBadge icon={Mail} className="mb-5" />
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">Mot de passe oublié ?</h1>
-        <p className="text-muted-foreground mt-1.5 text-sm">
+        <h1 className="type-h1 text-foreground">Mot de passe oublié ?</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Saisissez votre adresse email et nous vous enverrons un lien pour réinitialiser votre mot de passe.
         </p>
       </div>
@@ -83,7 +81,7 @@ export default function ForgotPassword() {
         </FormField>
 
         {error && (
-          <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-xl">
+          <div role="alert" className="rounded-md border border-destructive px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}
@@ -97,7 +95,7 @@ export default function ForgotPassword() {
 
       <p className="mt-6 text-sm text-center text-muted-foreground">
         Vous vous souvenez ?{' '}
-        <Link to="/login" className="text-primary font-semibold hover:underline">
+        <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
           Se connecter
         </Link>
       </p>

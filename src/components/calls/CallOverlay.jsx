@@ -2,23 +2,16 @@ import { useEffect, useRef } from 'react'
 import { Phone, PhoneOff, Video, VideoOff, Mic, MicOff } from 'lucide-react'
 import { useCallContext } from './callContext'
 import { Avatar } from '../ui/Avatar'
-import { IconBadge } from '../ui/IconBadge'
 import { StatusBadge } from '../ui/StatusBadge'
 import { formatDuration } from '../../hooks/useCalls'
 
-const CONTROL_BTN = 'w-14 h-14 rounded-full flex items-center justify-center transition-colors shadow-lg shadow-black/40'
-const CONTROL_OFF = 'bg-destructive/15 text-destructive hover:bg-destructive/20'
-const CONTROL_ON = 'bg-white/10 text-white hover:bg-white/20'
+const CONTROL_BTN =
+  'flex h-12 w-12 items-center justify-center rounded-lg transition-colors'
+const CONTROL_OFF = 'bg-destructive text-destructive-foreground hover:opacity-90'
+const CONTROL_ON = 'bg-muted text-foreground hover:bg-muted-foreground/10'
 
-/** Halo diffus derrière l'avatar — même motif que EmptyState, pour ancrer
-    visuellement l'écran d'appel dans l'identité de marque de l'app. */
-function AvatarGlow({ children }) {
-  return (
-    <div className="relative w-fit mx-auto mb-5">
-      <div aria-hidden="true" className="absolute inset-0 rounded-full bg-primary/25 blur-3xl scale-150" />
-      <div className="relative">{children}</div>
-    </div>
-  )
+function AvatarFrame({ children }) {
+  return <div className="mx-auto mb-5 w-fit">{children}</div>
 }
 
 /**
@@ -63,7 +56,7 @@ export default function CallOverlay() {
       role="dialog"
       aria-modal="true"
       aria-label={`Appel ${isVideo ? 'vidéo' : 'audio'}${call.peerName ? ` avec ${call.peerName}` : ''}`}
-      className="fixed inset-0 z-[60] bg-neutral-950/97 flex flex-col items-center justify-center overflow-hidden animate-in fade-in duration-200 motion-reduce:animate-none"
+      className="fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden bg-background text-foreground"
     >
       {/* Piste audio distante : montée dès la connexion, même en visio
           (la vidéo <video> ne joue pas le son si on utilise <audio> à part
@@ -74,21 +67,21 @@ export default function CallOverlay() {
       {/* ── Sortant : ça sonne chez l'autre ── */}
       {call.status === 'outgoing' && (
         <>
-          <div className="text-center px-6">
-            <AvatarGlow>
-              <Avatar name={call.peerName} className="w-32 h-32 text-4xl" />
-            </AvatarGlow>
-            <p className="text-lg font-bold text-white mb-1">{call.peerName}</p>
-            <p className="text-sm text-white/60">Appel {isVideo ? 'vidéo' : 'audio'} en cours…</p>
+          <div className="px-6 text-center">
+            <AvatarFrame>
+              <Avatar name={call.peerName} className="h-32 w-32 text-2xl" />
+            </AvatarFrame>
+            <p className="mb-1 text-lg font-semibold text-foreground">{call.peerName}</p>
+            <p className="text-sm text-muted-foreground">Appel {isVideo ? 'vidéo' : 'audio'} en cours…</p>
           </div>
-          <div className="absolute bottom-10 sm:bottom-14 inset-x-0 flex justify-center animate-in zoom-in-95 duration-150">
+          <div className="absolute inset-x-0 bottom-10 flex justify-center sm:bottom-14">
             <button
               type="button"
               onClick={cancelCall}
               aria-label="Annuler l'appel"
-              className="w-16 h-16 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:bg-destructive/90 transition-colors shadow-lg shadow-black/40"
+              className="flex h-14 w-14 items-center justify-center rounded-lg bg-destructive text-destructive-foreground transition-colors hover:opacity-90"
             >
-              <PhoneOff className="w-6 h-6" aria-hidden="true" />
+              <PhoneOff className="h-6 w-6" aria-hidden="true" />
             </button>
           </div>
         </>
@@ -97,41 +90,35 @@ export default function CallOverlay() {
       {/* ── Entrant : quelqu'un m'appelle ── */}
       {call.status === 'incoming' && (
         <>
-          <div className="text-center px-6">
-            <AvatarGlow>
-              <span className="relative inline-flex">
-                <span aria-hidden="true" className="absolute inset-0 rounded-full ring-4 ring-primary/30 animate-ping motion-reduce:animate-none" />
-                <Avatar name={call.peerName} className="w-32 h-32 text-4xl" />
-              </span>
-            </AvatarGlow>
-            <p className="text-lg font-bold text-white mb-1">{call.peerName}</p>
-            <p className="text-sm text-white/60">Appel {isVideo ? 'vidéo' : 'audio'} entrant…</p>
+          <div className="px-6 text-center">
+            <AvatarFrame>
+              <Avatar name={call.peerName} className="h-32 w-32 text-2xl" />
+            </AvatarFrame>
+            <p className="mb-1 text-lg font-semibold text-foreground">{call.peerName}</p>
+            <p className="text-sm text-muted-foreground">Appel {isVideo ? 'vidéo' : 'audio'} entrant…</p>
           </div>
-          <div className="absolute bottom-10 sm:bottom-14 inset-x-0 flex items-center gap-8 justify-center animate-in zoom-in-95 duration-150">
+          <div className="absolute inset-x-0 bottom-10 flex items-center justify-center gap-8 sm:bottom-14">
             <div className="flex flex-col items-center gap-2">
               <button
                 type="button"
                 onClick={declineCall}
                 aria-label="Refuser l'appel"
-                className="w-16 h-16 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:bg-destructive/90 transition-colors shadow-lg shadow-black/40"
+                className="flex h-14 w-14 items-center justify-center rounded-lg bg-destructive text-destructive-foreground transition-colors hover:opacity-90"
               >
-                <PhoneOff className="w-6 h-6" aria-hidden="true" />
+                <PhoneOff className="h-6 w-6" aria-hidden="true" />
               </button>
-              <span className="text-xs text-white/60">Refuser</span>
+              <span className="text-sm text-muted-foreground">Refuser</span>
             </div>
             <div className="flex flex-col items-center gap-2">
-              <span className="relative inline-flex">
-                <span aria-hidden="true" className="absolute inset-0 rounded-full ring-4 ring-success/40 animate-ping motion-reduce:animate-none" />
-                <button
-                  type="button"
-                  onClick={acceptCall}
-                  aria-label="Répondre"
-                  className="relative w-16 h-16 rounded-full bg-success text-success-foreground flex items-center justify-center hover:bg-success/90 transition-colors shadow-lg shadow-black/40 animate-pulse motion-reduce:animate-none"
-                >
-                  <Phone className="w-6 h-6" aria-hidden="true" />
-                </button>
-              </span>
-              <span className="text-xs text-white/60">Répondre</span>
+              <button
+                type="button"
+                onClick={acceptCall}
+                aria-label="Répondre"
+                className="flex h-14 w-14 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary-hover"
+              >
+                <Phone className="h-6 w-6" aria-hidden="true" />
+              </button>
+              <span className="text-sm text-muted-foreground">Répondre</span>
             </div>
           </div>
         </>
@@ -140,20 +127,20 @@ export default function CallOverlay() {
       {/* ── En communication (audio) ── */}
       {inCall && !isVideo && (
         <>
-          <div className="text-center px-6">
-            <AvatarGlow>
-              <Avatar name={call.peerName} className="w-32 h-32 text-4xl" />
-            </AvatarGlow>
-            <p className="text-lg font-bold text-white mb-1">{call.peerName}</p>
+          <div className="px-6 text-center">
+            <AvatarFrame>
+              <Avatar name={call.peerName} className="h-32 w-32 text-2xl" />
+            </AvatarFrame>
+            <p className="mb-1 text-lg font-semibold text-foreground">{call.peerName}</p>
             {reconnecting ? (
               <StatusBadge variant="warning">Connexion instable…</StatusBadge>
             ) : (
-              <p className="text-sm text-white/60 tabular-nums">
+              <p className="text-sm tabular-nums text-muted-foreground">
                 {connecting ? 'Connexion en cours…' : formatDuration(duration)}
               </p>
             )}
           </div>
-          <div className="absolute bottom-10 sm:bottom-14 inset-x-0 flex items-center gap-4 justify-center">
+          <div className="absolute inset-x-0 bottom-10 flex items-center justify-center gap-4 sm:bottom-14">
             <button
               type="button"
               onClick={toggleMute}
@@ -161,55 +148,53 @@ export default function CallOverlay() {
               aria-pressed={muted}
               className={`${CONTROL_BTN} ${muted ? CONTROL_OFF : CONTROL_ON}`}
             >
-              {muted ? <MicOff className="w-5 h-5" aria-hidden="true" /> : <Mic className="w-5 h-5" aria-hidden="true" />}
+              {muted ? <MicOff className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
             </button>
             <button
               type="button"
               onClick={hangUp}
               aria-label="Raccrocher"
-              className="w-16 h-16 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:bg-destructive/90 transition-colors shadow-lg shadow-black/40"
+              className="flex h-14 w-14 items-center justify-center rounded-lg bg-destructive text-destructive-foreground transition-colors hover:opacity-90"
             >
-              <PhoneOff className="w-6 h-6" aria-hidden="true" />
+              <PhoneOff className="h-6 w-6" aria-hidden="true" />
             </button>
           </div>
         </>
       )}
 
-      {/* ── En communication (vidéo) : plein écran façon WhatsApp ── */}
+      {/* ── En communication (vidéo) : plein écran, contrôles solides ── */}
       {videoInCall && (
-        <div className="absolute inset-0">
-          <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-cover" />
-          <video
-            ref={localVideoRef}
-            autoPlay
-            playsInline
-            muted
-            className="absolute top-4 right-4 w-28 sm:w-36 aspect-video rounded-xl object-cover border-2 border-white/20 shadow-lg bg-neutral-800"
-          />
+        <div className="absolute inset-0 flex flex-col">
+          <div className="relative min-h-0 flex-1 bg-muted">
+            <video ref={remoteVideoRef} autoPlay playsInline className="h-full w-full object-contain" />
+            <video
+              ref={localVideoRef}
+              autoPlay
+              playsInline
+              muted
+              className="absolute right-4 top-4 aspect-video w-28 rounded-lg border border-border bg-muted object-cover sm:w-36"
+            />
 
-          {(connecting || reconnecting) && (
-            <div className="absolute top-6 inset-x-0 flex justify-center">
-              {reconnecting ? (
-                <StatusBadge variant="warning">Connexion instable…</StatusBadge>
-              ) : (
-                <StatusBadge variant="neutral">Connexion en cours…</StatusBadge>
-              )}
-            </div>
-          )}
+            {(connecting || reconnecting) && (
+              <div className="absolute inset-x-0 top-4 flex justify-center">
+                {reconnecting ? (
+                  <StatusBadge variant="warning">Connexion instable…</StatusBadge>
+                ) : (
+                  <StatusBadge variant="neutral">Connexion en cours…</StatusBadge>
+                )}
+              </div>
+            )}
 
-          {call.status === 'active' && (
-            <div className="absolute top-6 inset-x-0 flex justify-center">
-              <span className="px-3 py-1 rounded-full bg-black/40 text-white text-xs font-medium tabular-nums">
-                {formatDuration(duration)}
-              </span>
-            </div>
-          )}
+            {call.status === 'active' && (
+              <div className="absolute left-4 top-4">
+                <span className="rounded-md border border-border bg-card px-3 py-1 text-xs font-medium tabular-nums">
+                  {formatDuration(duration)}
+                </span>
+              </div>
+            )}
+          </div>
 
-          {/* Scrim : la barre de contrôle doit rester lisible même sur une
-              vidéo claire juste en dessous. */}
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
-
-          <div className="absolute bottom-10 sm:bottom-14 inset-x-0 flex items-center gap-4 justify-center">
+          <div className="flex items-center justify-center gap-4 border-t border-border bg-card p-4">
             <button
               type="button"
               onClick={toggleMute}
@@ -217,7 +202,7 @@ export default function CallOverlay() {
               aria-pressed={muted}
               className={`${CONTROL_BTN} ${muted ? CONTROL_OFF : CONTROL_ON}`}
             >
-              {muted ? <MicOff className="w-5 h-5" aria-hidden="true" /> : <Mic className="w-5 h-5" aria-hidden="true" />}
+              {muted ? <MicOff className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
             </button>
             <button
               type="button"
@@ -226,15 +211,15 @@ export default function CallOverlay() {
               aria-pressed={cameraOff}
               className={`${CONTROL_BTN} ${cameraOff ? CONTROL_OFF : CONTROL_ON}`}
             >
-              {cameraOff ? <VideoOff className="w-5 h-5" aria-hidden="true" /> : <Video className="w-5 h-5" aria-hidden="true" />}
+              {cameraOff ? <VideoOff className="h-5 w-5" aria-hidden="true" /> : <Video className="h-5 w-5" aria-hidden="true" />}
             </button>
             <button
               type="button"
               onClick={hangUp}
               aria-label="Raccrocher"
-              className="w-16 h-16 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:bg-destructive/90 transition-colors shadow-lg shadow-black/40"
+              className="flex h-14 w-14 items-center justify-center rounded-lg bg-destructive text-destructive-foreground transition-colors hover:opacity-90"
             >
-              <PhoneOff className="w-6 h-6" aria-hidden="true" />
+              <PhoneOff className="h-6 w-6" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -242,20 +227,14 @@ export default function CallOverlay() {
 
       {/* ── Fin d'appel (bref, se referme seul) ── */}
       {(call.status === 'ended' || call.status === 'failed') && (
-        <div className="text-center px-6">
-          <IconBadge
-            icon={PhoneOff}
-            size="lg"
-            bg={call.status === 'failed' ? 'bg-destructive/15' : 'bg-white/10'}
-            color={call.status === 'failed' ? 'text-destructive' : 'text-white/70'}
-            className="mx-auto mb-4"
-          />
-          <p className="font-bold text-white mb-1">
+        <div className="px-6 text-center">
+          <PhoneOff className="mx-auto mb-4 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+          <p className="mb-1 font-semibold text-foreground">
             {call.status === 'failed' ? 'Appel échoué' : 'Appel terminé'}
           </p>
-          {errorMessage && <p className="text-sm text-white/60 max-w-xs mx-auto">{errorMessage}</p>}
+          {errorMessage && <p className="mx-auto max-w-xs text-sm text-muted-foreground">{errorMessage}</p>}
           {diagLine && (
-            <p className="text-xs text-white/40 max-w-sm mx-auto mt-3 font-mono break-words select-text">
+            <p className="mx-auto mt-3 max-w-sm break-words text-xs text-muted-foreground select-text font-mono">
               {diagLine}
             </p>
           )}
@@ -263,7 +242,7 @@ export default function CallOverlay() {
             <button
               type="button"
               onClick={dismissCall}
-              className="mt-6 px-5 py-2 rounded-xl bg-white/10 text-white text-sm font-medium hover:bg-white/20 transition-colors"
+              className="mt-6 rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-medium transition-colors hover:bg-muted"
             >
               Fermer
             </button>

@@ -1,15 +1,15 @@
 import { cn } from '@/lib/utils'
 
 const SIZES = {
-  sm: 'w-7 h-7 text-[10px]',
-  md: 'w-8 h-8 text-xs',
-  lg: 'w-10 h-10 text-sm',
+  sm: 'w-8 h-8 text-xs',
+  md: 'w-9 h-9 text-xs',
+  lg: 'w-11 h-11 text-sm',
 }
 
 /**
- * Avatar à initiales avec le dégradé de marque (seul endroit où le
- * dégradé primary → amber est défini — ne pas le recopier ailleurs).
- * aria-hidden : le nom est toujours affiché à côté dans l'UI.
+ * Avatar à initiales. Aplat unique, aucune ombre ni dégradé :
+ * il doit rester lisible et discret dans l'en-tête.
+ * aria-hidden : le nom est toujours affiché à côté dans l'interface.
  */
 export function Avatar({ name, size = 'md', className }) {
   const initials = (name || '?')
@@ -24,7 +24,7 @@ export function Avatar({ name, size = 'md', className }) {
     <span
       aria-hidden="true"
       className={cn(
-        'rounded-full bg-gradient-to-br from-primary to-amber-400 flex items-center justify-center text-primary-foreground font-bold shrink-0 select-none shadow-md shadow-primary/20',
+        'inline-flex items-center justify-center rounded-full bg-secondary font-medium text-secondary-foreground select-none shrink-0',
         SIZES[size] ?? SIZES.md,
         className
       )}

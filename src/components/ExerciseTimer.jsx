@@ -28,37 +28,23 @@ export default function ExerciseTimer({ duration, running, onTimeUp }) {
   const secs = remaining % 60
   const urgent = running && pct <= 25 && remaining > 0
 
-  const color = !running
-    ? 'text-muted-foreground'
-    : remaining === 0 ? 'text-destructive'
-    : pct <= 25 ? 'text-destructive'
-    : pct <= 50 ? 'text-warning'
-    : 'text-success'
-
-  const barColor = !running
-    ? 'bg-muted-foreground/30'
-    : remaining === 0 ? 'bg-destructive'
-    : pct <= 25 ? 'bg-destructive'
-    : pct <= 50 ? 'bg-warning'
-    : 'bg-success'
-
   return (
     <div className="flex items-center gap-3">
       <div
         role="timer"
         aria-label={`Temps restant : ${mins} minute${mins > 1 ? 's' : ''} et ${secs} seconde${secs > 1 ? 's' : ''}`}
-        className={`flex items-center gap-1.5 font-mono font-bold text-base tabular-nums shrink-0 ${color}`}
+        className="flex shrink-0 items-center gap-1.5 font-mono text-base font-semibold tabular-nums text-foreground"
       >
-        <Clock className={`w-4 h-4 shrink-0 ${urgent ? 'animate-pulse motion-reduce:animate-none' : ''}`} aria-hidden="true" />
+        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
         {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
       </div>
       {/* Annonce vocale uniquement aux moments clés (pas chaque seconde) */}
       <span className="sr-only" aria-live="polite">
         {remaining === 0 ? 'Temps écoulé !' : urgent ? 'Attention : il reste peu de temps.' : ''}
       </span>
-      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden" aria-hidden="true">
+      <div className="h-2 flex-1 overflow-hidden rounded-sm bg-muted" aria-hidden="true">
         <div
-          className={`h-full rounded-full transition-all duration-1000 motion-reduce:transition-none ${barColor}`}
+          className="h-full rounded-sm bg-foreground transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${pct}%` }}
         />
       </div>

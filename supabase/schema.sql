@@ -73,6 +73,8 @@ create table public.courses (
   description   text,
   instructor_id uuid references public.profiles(id),
   published     boolean default false not null,
+  level         text,
+  duration_min  integer check (duration_min is null or duration_min > 0),
   created_at    timestamptz default now() not null,
   updated_at    timestamptz default now() not null
 );

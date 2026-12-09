@@ -17,11 +17,18 @@ import SeoRoot from '../components/SeoRoot'
  * par lib/certificate.js et lib/fichePdf.js au clic de téléchargement).
  */
 const Guide          = lazy(() => import('../pages/Guide'))
+const About          = lazy(() => import('../pages/public/About'))
+const Contact        = lazy(() => import('../pages/public/Contact'))
+const Legal          = lazy(() => import('../pages/public/Legal'))
+const Privacy        = lazy(() => import('../pages/public/Privacy'))
 const Login          = lazy(() => import('../pages/auth/Login'))
 const Register       = lazy(() => import('../pages/auth/Register'))
 const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'))
 const ResetPassword  = lazy(() => import('../pages/auth/ResetPassword'))
 const AuthCallback   = lazy(() => import('../pages/auth/AuthCallback'))
+const DesignSystem   = import.meta.env.DEV
+  ? lazy(() => import('../pages/DesignSystem'))
+  : null
 
 const StudentDashboard = lazy(() => import('../pages/student/Dashboard'))
 const CourseList       = lazy(() => import('../pages/student/CourseList'))
@@ -56,6 +63,16 @@ const routes = [
 
   // Guide d'utilisation (public, standalone comme la landing)
   { path: '/guide', element: page(Guide) },
+
+  // Pages publiques de contenu et de confiance
+  { path: '/a-propos', element: page(About) },
+  { path: '/contact', element: page(Contact) },
+  { path: '/mentions-legales', element: page(Legal) },
+  { path: '/confidentialite', element: page(Privacy) },
+
+  ...(import.meta.env.DEV
+    ? [{ path: '/design-system', element: page(DesignSystem) }]
+    : []),
 
   // Callback de confirmation email (standalone, sans layout)
   { path: '/auth/callback', element: page(AuthCallback) },

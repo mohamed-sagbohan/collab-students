@@ -2,11 +2,11 @@ import { forwardRef } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * Champ de saisie standard — la même chaîne de classes était recopiée
- * dans chaque page d'auth. h-11 (44px) : cible tactile confortable.
+ * Champ de saisie standard — 44 px de haut, rayon 8 px, fond surface.
+ * L'anneau de focus est géré globalement ; aria-invalid passe en rouge.
  */
 export const inputClasses =
-  'w-full h-11 px-4 border border-input rounded-xl text-sm bg-muted text-foreground placeholder:text-muted-foreground focus:bg-card focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring transition-all'
+  'w-full h-11 px-3.5 border border-input rounded-lg text-sm bg-card text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:opacity-50'
 
 export const Input = forwardRef(function Input({ className, type = 'text', ...props }, ref) {
   return <input ref={ref} type={type} className={cn(inputClasses, className)} {...props} />

@@ -21,10 +21,6 @@ function timeAgo(dateStr) {
   return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
-function initials(name) {
-  return (name ?? '?').split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
-}
-
 function CommentForm({ lessonId, parentId = null, parentAuthor = null, onCancel, onSuccess }) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
@@ -56,7 +52,7 @@ function CommentForm({ lessonId, parentId = null, parentAuthor = null, onCancel,
         {parentAuthor && (
           <p className="text-xs text-primary font-medium mb-1.5 flex items-center gap-1">
             <CornerDownRight className="w-3 h-3" />
-            En réponse à <span className="font-bold">{parentAuthor}</span>
+            En réponse à <span className="font-semibold">{parentAuthor}</span>
           </p>
         )}
         <textarea
@@ -64,7 +60,7 @@ function CommentForm({ lessonId, parentId = null, parentAuthor = null, onCancel,
           onChange={(e) => setContent(e.target.value)}
           placeholder={parentId ? 'Votre réponse…' : 'Posez une question ou partagez une remarque…'}
           rows={2}
-          className="w-full bg-muted border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card resize-none transition-colors"
+          className="w-full resize-none rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-muted-foreground"
         />
         <div className="flex items-center gap-2 mt-2">
           <Button
@@ -78,8 +74,9 @@ function CommentForm({ lessonId, parentId = null, parentAuthor = null, onCancel,
           </Button>
           {onCancel && (
             <button
+              type="button"
               onClick={onCancel}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5"
+              className="min-h-11 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               Annuler
             </button>
@@ -116,29 +113,24 @@ function CommentItem({ comment, lessonId, allComments }) {
   return (
     <div>
       <div className="flex items-start gap-3">
-        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5">
-          {initials(comment.profiles?.name)}
-        </div>
+        <Avatar name={comment.profiles?.name} size="sm" className="mt-0.5" />
         <div className="flex-1 min-w-0">
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-xs font-bold text-foreground">{comment.profiles?.name ?? 'Anonyme'}</span>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-sm font-medium text-foreground">{comment.profiles?.name ?? 'Anonyme'}</span>
             {comment.profiles?.role && (
-              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-                comment.profiles.role === 'formateur'
-                  ? 'bg-primary/10 text-primary border border-primary/20'
-                  : comment.profiles.role === 'admin'
-                  ? 'bg-violet-500/10 text-violet-400 border border-violet-500/20'
-                  : 'hidden'
+              <span className={`rounded border border-border px-1.5 py-0.5 text-xs font-medium text-muted-foreground ${
+                comment.profiles.role === 'formateur' || comment.profiles.role === 'admin' ? '' : 'hidden'
               }`}>
                 {comment.profiles.role === 'formateur' ? 'Formateur' : 'Admin'}
               </span>
             )}
-            <span className="text-[10px] text-muted-foreground">{timeAgo(comment.created_at)}</span>
+            <span className="text-xs text-muted-foreground">{timeAgo(comment.created_at)}</span>
           </div>
-          <p className="text-sm text-foreground/90 mt-1 leading-relaxed">{comment.content}</p>
+          <p className="mt-1 text-base leading-relaxed text-foreground">{comment.content}</p>
           <div className="flex items-center gap-1 mt-0.5 -ml-2">
             {!comment.parent_id && (
               <button
+                type="button"
                 onClick={() => setReplying((r) => !r)}
                 className="text-xs text-muted-foreground hover:text-primary transition-colors font-medium px-2 py-2.5 min-h-11 rounded-lg"
               >
@@ -168,7 +160,7 @@ function CommentItem({ comment, lessonId, allComments }) {
 
       {/* Réponses */}
       {replies.length > 0 && (
-        <div className="ml-10 sm:ml-11 mt-3 space-y-3 border-l-2 border-border pl-3 sm:pl-4">
+        <div className="ml-10 mt-3 space-y-3 border-l border-border pl-3 sm:ml-11 sm:pl-4">
           {replies.map((reply) => (
             <CommentItem key={reply.id} comment={reply} lessonId={lessonId} allComments={allComments} />
           ))}
@@ -177,7 +169,7 @@ function CommentItem({ comment, lessonId, allComments }) {
 
       {/* Formulaire de réponse */}
       {replying && (
-        <div className="ml-10 sm:ml-11 mt-3 border-l-2 border-primary/30 pl-3 sm:pl-4">
+        <div className="ml-10 mt-3 border-l border-border pl-3 sm:ml-11 sm:pl-4">
           <CommentForm
             lessonId={lessonId}
             parentId={comment.id}
@@ -230,21 +222,20 @@ export default function LessonComments({ lessonId }) {
   const total = comments.length
 
   return (
-    <div className="mt-8">
+    <div>
       {/* Header */}
-      <div className="flex items-center gap-2.5 mb-5">
-        <div className="w-8 h-8 bg-info/10 border border-info/20 rounded-xl flex items-center justify-center shrink-0">
-          <MessageSquare className="w-4 h-4 text-info" aria-hidden="true" />
-        </div>
-        <h3 className="text-base font-bold text-foreground">
-          Questions & Commentaires
-          {total > 0 && <span className="ml-2 text-xs font-semibold text-muted-foreground">({total})</span>}
-        </h3>
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="type-h3">Questions et commentaires</h2>
+        {total > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {total} message{total > 1 ? 's' : ''}
+          </p>
+        )}
       </div>
 
       {/* Formulaire principal */}
       {user && (
-        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 mb-5">
+        <div className="mb-6 rounded-lg border border-border bg-card p-4 sm:p-5">
           <CommentForm lessonId={lessonId} />
         </div>
       )}
@@ -258,17 +249,17 @@ export default function LessonComments({ lessonId }) {
         <EmptyState
           icon={MessageSquare}
           title="Aucun commentaire encore"
-          description="Soyez le premier à en laisser un !"
+          description="Soyez le premier à en laisser un."
           className="py-8"
         />
       ) : (
-        <div className="space-y-5">
+        <ul className="divide-y divide-border border-y border-border">
           {rootComments.map((comment) => (
-            <div key={comment.id} className="animate-in fade-in slide-in-from-bottom-1 duration-300 bg-card border border-border rounded-2xl p-4 sm:p-5">
+            <li key={comment.id} className="py-5">
               <CommentItem comment={comment} lessonId={lessonId} allComments={comments} />
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   )

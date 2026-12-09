@@ -72,12 +72,12 @@ function CallHistoryWidgetInner() {
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Fermer l’historique des appels' : 'Voir l’historique des appels'}
         aria-expanded={open}
-        className="fixed z-50 bottom-40 right-4 lg:bottom-24 lg:right-6 w-12 h-12 rounded-full bg-card border border-border shadow-lg text-foreground flex items-center justify-center hover:bg-muted transition-colors"
+        className="fixed bottom-40 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-card transition-colors hover:bg-muted lg:bottom-24 lg:right-6"
       >
         {open ? <X className="w-5 h-5" aria-hidden="true" /> : <Phone className="w-5 h-5" aria-hidden="true" />}
         {!open && missedCount > 0 && (
           <span
-            className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-background"
+            className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-destructive px-1 text-xs font-medium text-destructive-foreground"
             aria-label={`${missedCount} appel${missedCount > 1 ? 's' : ''} manqué${missedCount > 1 ? 's' : ''}`}
           >
             {missedCount > 9 ? '9+' : missedCount}
@@ -90,13 +90,13 @@ function CallHistoryWidgetInner() {
           role="dialog"
           aria-modal="true"
           aria-label="Historique des appels"
-          className="fixed z-50 inset-0 sm:inset-auto sm:bottom-[9.5rem] sm:right-6 sm:w-[340px] sm:h-[min(28rem,calc(100dvh-13rem))] bg-card sm:border sm:border-border sm:rounded-2xl sm:shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0 animate-in fade-in slide-in-from-bottom-2 duration-200 motion-reduce:animate-none"
+          className="enter-fade fixed inset-0 z-50 flex flex-col overflow-hidden bg-card pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:bottom-[9.5rem] sm:right-6 sm:h-[min(28rem,calc(100dvh-13rem))] sm:w-[340px] sm:border sm:border-border sm:rounded-lg sm:shadow-card sm:pb-0"
         >
           <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card shrink-0">
-            <div className="w-9 h-9 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center shrink-0">
-              <Phone className="w-4 h-4 text-primary" aria-hidden="true" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+              <Phone className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </div>
-            <p className="flex-1 text-sm font-bold text-foreground">Appels</p>
+            <p className="flex-1 text-sm font-semibold text-foreground">Appels</p>
             <button
               type="button"
               onClick={() => setOpen(false)}

@@ -7,7 +7,7 @@ const FILLS = {
   warning: 'fill-warning',
   info: 'fill-info',
   destructive: 'fill-destructive',
-  violet: 'fill-violet-500',
+  neutral: 'fill-muted-foreground',
 }
 
 /**
@@ -75,14 +75,14 @@ export function BarChart({
                 y={TOP - 5}
                 textAnchor="middle"
                 className={cn(
-                  'text-[9px] font-bold',
+                  'text-xs font-medium',
                   isLast && highlightLast ? 'fill-primary' : 'fill-muted-foreground'
                 )}
               >
                 {valueFormatter(totals[i])}
               </text>
               {d.label && (
-                <text x={x + BAR_W / 2} y={height - 4} textAnchor="middle" className="fill-muted-foreground text-[8px]">
+                <text x={x + BAR_W / 2} y={height - 4} textAnchor="middle" className="fill-muted-foreground text-xs">
                   {d.label}
                 </text>
               )}

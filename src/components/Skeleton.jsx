@@ -1,6 +1,6 @@
 export function Skeleton({ className = '' }) {
   return (
-    <div className={`animate-pulse bg-muted rounded-lg ${className}`} />
+    <div className={`bg-muted rounded-md ${className}`} />
   )
 }
 
@@ -17,7 +17,7 @@ export function SkeletonText({ lines = 3, className = '' }) {
 
 /** Carte factice (listes de cours, panneaux). */
 export function SkeletonCard({ className = '' }) {
-  return <Skeleton className={`h-52 rounded-3xl ${className}`} />
+  return <Skeleton className={`h-52 rounded-lg ${className}`} />
 }
 
 /** Avatar factice — tailles alignées sur <Avatar>. */

@@ -1,10 +1,9 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { CheckCircle, UserPlus } from 'lucide-react'
+import { CheckCircle, ArrowLeft } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useCaptcha } from '../../components/Turnstile'
 import { translateAuthError } from '../../lib/authErrors'
-import { IconBadge } from '../../components/ui/IconBadge'
 import { FormField } from '../../components/ui/FormField'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -38,14 +37,15 @@ export default function Register() {
   if (success) {
     return (
       <div className="text-center">
-        <IconBadge icon={CheckCircle} size="lg" color="text-success" bg="bg-success/10" className="mx-auto mb-5" />
-        <h2 className="text-xl font-bold text-foreground mb-2">Vérifiez votre email</h2>
-        <p className="text-muted-foreground text-sm mb-6">
-          Un lien de confirmation a été envoyé à <strong className="text-foreground">{form.email}</strong>.
+        <CheckCircle className="mx-auto mb-5 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+        <h1 className="type-h3 mb-2 text-foreground">Vérifiez votre email</h1>
+        <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+          Un lien de confirmation a été envoyé à <strong className="font-semibold text-foreground">{form.email}</strong>.
           Cliquez dessus pour activer votre compte.
         </p>
-        <Link to="/login" className="text-sm text-primary font-semibold hover:underline">
-          ← Retour à la connexion
+        <Link to="/login" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Retour à la connexion
         </Link>
       </div>
     )
@@ -54,9 +54,10 @@ export default function Register() {
   return (
     <>
       <div className="mb-8">
-        <IconBadge icon={UserPlus} className="mb-5" />
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">Créer un compte</h1>
-        <p className="text-muted-foreground mt-1.5 text-sm">Gratuit · Sans carte bancaire · En 30 secondes</p>
+        <h1 className="type-h1 text-foreground">Créer un compte</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Gratuit · Sans carte bancaire · En 30 secondes
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -106,7 +107,7 @@ export default function Register() {
         </FormField>
 
         {error && (
-          <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-xl">
+          <div role="alert" className="rounded-md border border-destructive px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}
@@ -120,7 +121,7 @@ export default function Register() {
 
       <p className="mt-6 text-sm text-center text-muted-foreground">
         Déjà inscrit ?{' '}
-        <Link to="/login" className="text-primary font-semibold hover:underline">
+        <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
           Se connecter
         </Link>
       </p>

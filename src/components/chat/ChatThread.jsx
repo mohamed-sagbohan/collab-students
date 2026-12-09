@@ -66,8 +66,8 @@ function fmtDuration(sec) {
 function messageExcerpt(m) {
   if (!m) return 'Message supprimé'
   if (m.body) return m.body.length > 90 ? `${m.body.slice(0, 90)}…` : m.body
-  if (m.image_path || m.image_local_url) return '📷 Photo'
-  if (m.audio_path || m.audio_duration_sec) return '🎤 Note vocale'
+  if (m.image_path || m.image_local_url) return 'Photo'
+  if (m.audio_path || m.audio_duration_sec) return 'Note vocale'
   return 'Message'
 }
 
@@ -119,16 +119,16 @@ function VoiceNote({ message, mine }) {
       )}
     >
       {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0" aria-hidden="true" />
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
       ) : (
         <span
           className={cn(
-            'w-8 h-8 rounded-full flex items-center justify-center shrink-0',
-            mine ? 'bg-primary-foreground/15' : 'bg-primary/10'
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+            mine ? 'bg-primary-foreground/15' : 'bg-muted'
           )}
           aria-hidden="true"
         >
-          <Play className={cn('w-4 h-4', mine ? '' : 'text-primary')} />
+          <Play className="h-4 w-4" />
         </span>
       )}
       <span>
@@ -161,10 +161,10 @@ function ChatImage({ message, onOpenLightbox }) {
   }, [message.image_path])
 
   if (failed) {
-    return <p className="text-xs italic opacity-70 py-1">Image indisponible — rouvrez la discussion.</p>
+    return <p className="py-1 text-sm italic text-muted-foreground">Image indisponible — rouvrez la discussion.</p>
   }
   if (!url) {
-    return <div className="w-48 h-32 rounded-lg bg-foreground/10 animate-pulse motion-reduce:animate-none my-1" aria-hidden="true" />
+    return <Skeleton className="my-1 h-32 w-48" />
   }
   return (
     <button
@@ -193,7 +193,7 @@ function Lightbox({ url, onClose }) {
           onClose()
         }
       }}
-      className="fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4 animate-in fade-in duration-150 motion-reduce:animate-none"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4"
     >
       <img src={url} alt="Photo partagée" className="max-w-full max-h-full rounded-lg" />
       <button
@@ -201,9 +201,9 @@ function Lightbox({ url, onClose }) {
         onClick={onClose}
         autoFocus
         aria-label="Fermer la photo"
-        className="absolute top-4 right-4 inline-flex items-center justify-center w-11 h-11 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors"
+        className="absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-lg bg-black/60 text-white transition-colors hover:bg-black/80"
       >
-        <X className="w-5 h-5" aria-hidden="true" />
+        <X className="h-5 w-5" aria-hidden="true" />
       </button>
     </div>,
     document.body
@@ -212,8 +212,8 @@ function Lightbox({ url, onClose }) {
 
 function LessonContextCard({ message }) {
   const inner = (
-    <span className="flex items-center gap-1.5 font-semibold">
-      <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+    <span className="flex items-center gap-1.5 font-medium">
+      <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="truncate">À propos de : {message.lessons?.title ?? 'une leçon'}</span>
     </span>
   )
@@ -221,13 +221,13 @@ function LessonContextCard({ message }) {
     return (
       <Link
         to={`/cours/${message.lessons.course_id}/lecons/${message.lesson_id}`}
-        className="block mb-1 px-3 py-2 rounded-xl border border-primary/30 bg-primary/5 text-xs text-primary hover:border-primary/50 transition-colors max-w-full"
+        className="mb-1 block max-w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground transition-colors hover:border-muted-foreground"
       >
         {inner}
       </Link>
     )
   }
-  return <span className="block mb-1 px-3 py-2 rounded-xl border border-primary/30 bg-primary/5 text-xs text-primary">{inner}</span>
+  return <span className="mb-1 block rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">{inner}</span>
 }
 
 function MessageBubble({
@@ -282,9 +282,9 @@ function MessageBubble({
       aria-label="Réagir à ce message"
       aria-expanded={pickerOpen}
       title="Réagir"
-      className={cn(ACTION_BTN, 'hover:text-primary hover:bg-primary/10')}
+      className={cn(ACTION_BTN, 'hover:bg-muted hover:text-foreground')}
     >
-      <SmilePlus className="w-3.5 h-3.5" aria-hidden="true" />
+      <SmilePlus className="h-4 w-4" aria-hidden="true" />
     </button>
   )
 
@@ -294,9 +294,9 @@ function MessageBubble({
       onClick={() => onRequestReply(message)}
       aria-label="Répondre à ce message"
       title="Répondre"
-      className={cn(ACTION_BTN, 'hover:text-primary hover:bg-primary/10')}
+      className={cn(ACTION_BTN, 'hover:bg-muted hover:text-foreground')}
     >
-      <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
+      <CornerUpLeft className="h-4 w-4" aria-hidden="true" />
     </button>
   )
 
@@ -310,9 +310,9 @@ function MessageBubble({
           onClick={() => onRequestEdit(message)}
           aria-label="Modifier ce message (possible 2 minutes après l'envoi)"
           title="Modifier"
-          className={cn(ACTION_BTN, 'hover:text-primary hover:bg-primary/10')}
+          className={cn(ACTION_BTN, 'hover:bg-muted hover:text-foreground')}
         >
-          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+          <Pencil className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
       {canDelete && (
@@ -321,21 +321,21 @@ function MessageBubble({
           onClick={() => onRequestDelete(message)}
           aria-label="Supprimer ce message"
           title="Supprimer"
-          className={cn(ACTION_BTN, 'hover:text-destructive hover:bg-destructive/10')}
+          className={cn(ACTION_BTN, 'hover:bg-destructive/10 hover:text-destructive')}
         >
-          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
       <div className="relative max-w-[82%] min-w-0">
         {!mine && showSenderInfo && sender?.name && (
-          <p className="text-[11px] text-muted-foreground mb-0.5 ml-1">
+          <p className="mb-0.5 ml-1 text-xs text-muted-foreground">
             {sender.name}
             {label && <span> — {label}</span>}
           </p>
         )}
         {message.lesson_id && message.lessons && <LessonContextCard message={message} />}
         {isEditing ? (
-          <div className="w-72 max-w-full rounded-2xl border border-primary/40 bg-card p-2">
+          <div className="w-72 max-w-full rounded-lg border border-border bg-card p-2">
             <textarea
               value={editText}
               onChange={(e) => onEditTextChange(e.target.value)}
@@ -353,7 +353,7 @@ function MessageBubble({
               maxLength={2000}
               autoFocus
               aria-label="Modifier le message"
-              className="w-full bg-muted border border-border rounded-lg px-2.5 py-2 text-sm text-foreground resize-none focus:outline-none focus:border-primary/50 focus:bg-card transition-colors"
+              className="w-full resize-none rounded-md border border-border bg-muted px-2.5 py-2 text-sm text-foreground transition-colors focus:border-muted-foreground"
             />
             <div className="flex justify-end gap-1 mt-1.5">
               <Button size="sm" variant="ghost" onClick={onCancelEdit}>
@@ -367,12 +367,12 @@ function MessageBubble({
         ) : (
           <div
             className={cn(
-              'px-3.5 py-2 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words transition-shadow',
+              'whitespace-pre-wrap break-words rounded-lg px-3.5 py-2 text-sm leading-relaxed',
               mine
-                ? 'bg-primary text-primary-foreground rounded-br-md'
-                : 'bg-muted text-foreground rounded-bl-md',
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-foreground',
               message.pending && 'opacity-60',
-              flash && 'ring-2 ring-primary ring-offset-2 ring-offset-background'
+              flash && 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
             )}
           >
             {message.reply_to_id && (
@@ -381,14 +381,14 @@ function MessageBubble({
                 onClick={() => onQuoteClick?.(message.reply_to_id)}
                 aria-label="Voir le message cité"
                 className={cn(
-                  'block w-full text-left mb-1.5 px-2.5 py-1.5 rounded-lg border-l-2 text-xs',
+                  'mb-1.5 block w-full rounded-md border-l-2 px-2.5 py-1.5 text-left text-xs',
                   mine
-                    ? 'bg-primary-foreground/10 border-primary-foreground/40'
-                    : 'bg-background/60 border-primary/40'
+                    ? 'border-primary-foreground/40 bg-primary-foreground/10'
+                    : 'border-muted-foreground/40 bg-background/60'
                 )}
               >
                 {message.reply_to?.profiles?.name && (
-                  <span className={cn('block font-semibold mb-0.5', mine ? 'text-primary-foreground/90' : 'text-primary')}>
+                  <span className={cn('mb-0.5 block font-medium', mine ? 'text-primary-foreground' : 'text-foreground')}>
                     {message.reply_to.profiles.name}
                   </span>
                 )}
@@ -414,10 +414,10 @@ function MessageBubble({
                 aria-pressed={r.mine}
                 aria-label={`${REACTION_LABELS[r.emoji] ?? r.emoji} — ${r.count} réaction${r.count > 1 ? 's' : ''}${r.mine ? ', dont la vôtre' : ''}`}
                 className={cn(
-                  'inline-flex items-center gap-1 h-6 px-2 rounded-full border text-xs transition-colors',
+                  'inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs transition-colors',
                   r.mine
-                    ? 'border-primary/50 bg-primary/10 text-primary font-semibold'
-                    : 'border-border bg-muted text-muted-foreground hover:border-primary/40'
+                    ? 'border-foreground bg-card font-medium text-foreground'
+                    : 'border-border bg-muted text-muted-foreground hover:border-muted-foreground'
                 )}
               >
                 <span aria-hidden="true">{r.emoji}</span>
@@ -427,13 +427,13 @@ function MessageBubble({
           </div>
         )}
 
-        <p className={cn('text-[10px] text-muted-foreground/70 mt-0.5', mine ? 'text-right mr-1' : 'ml-1')}>
+        <p className={cn('mt-0.5 text-xs text-muted-foreground', mine ? 'mr-1 text-right' : 'ml-1')}>
           {message.pending ? 'Envoi…' : timeFmt.format(new Date(message.created_at))}
           {message.edited_at && !message.pending && ' · modifié'}
           {seen && (
-            <span className="text-primary/80 font-semibold">
+            <span className="font-medium">
               {' · '}
-              <Check className="inline w-3 h-3 -mt-px" aria-hidden="true" /> Vu
+              <Check className="inline h-3 w-3 -mt-px" aria-hidden="true" /> Vu
             </span>
           )}
         </p>
@@ -452,7 +452,7 @@ function MessageBubble({
                 }
               }}
               className={cn(
-                'absolute z-20 bottom-full mb-1 flex items-center gap-0.5 bg-card border border-border rounded-full shadow-lg px-1.5 py-1 animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none',
+                'absolute bottom-full z-20 mb-1 flex items-center gap-0.5 rounded-lg border border-border bg-card px-1.5 py-1 shadow-card',
                 mine ? 'right-0' : 'left-0'
               )}
             >
@@ -469,8 +469,8 @@ function MessageBubble({
                     aria-label={`${active ? 'Retirer la réaction' : 'Réagir'} ${REACTION_LABELS[emoji]}`}
                     aria-pressed={active}
                     className={cn(
-                      'w-9 h-9 rounded-full text-lg flex items-center justify-center hover:bg-muted transition-colors',
-                      active && 'bg-primary/10'
+                      'flex h-9 w-9 items-center justify-center rounded-md text-lg transition-colors hover:bg-muted',
+                      active && 'bg-muted'
                     )}
                   >
                     <span aria-hidden="true">{emoji}</span>
@@ -592,47 +592,47 @@ function Composer({
   const showVoice = allowVoice && recorder.supported
 
   return (
-    <div className="border-t border-border p-3 shrink-0 bg-card">
+    <div className="shrink-0 border-t border-border p-3">
       {replyTo && (
-        <div className="flex items-center gap-2 mb-2 px-3 py-2 rounded-xl bg-muted border-l-2 border-primary/60 text-xs">
-          <CornerUpLeft className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="flex-1 min-w-0">
-            <span className="block font-semibold text-primary truncate">
+        <div className="mb-2 flex items-center gap-2 rounded-md border-l-2 border-muted-foreground/60 bg-muted px-3 py-2 text-sm">
+          <CornerUpLeft className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium text-foreground">
               Réponse à {replyTo.profiles?.name ?? 'ce message'}
             </span>
-            <span className="block text-muted-foreground truncate">{messageExcerpt(replyTo)}</span>
+            <span className="block truncate text-muted-foreground">{messageExcerpt(replyTo)}</span>
           </span>
           <button
             type="button"
             onClick={onCancelReply}
             aria-label="Annuler la réponse"
-            className="inline-flex items-center justify-center w-11 h-11 -my-2.5 -mr-1.5 rounded-lg hover:bg-primary/10 transition-colors shrink-0"
+            className="-my-2.5 -mr-1.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted-foreground/10"
           >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
       {lessonContext && (
-        <div className="flex items-center gap-2 mb-2 px-3 py-2 rounded-xl bg-primary/5 border border-primary/20 text-xs text-primary">
-          <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <div className="mb-2 flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+          <BookOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="flex-1 truncate font-medium">À propos de : {lessonContext.title}</span>
           <button
             type="button"
             onClick={onClearLessonContext}
             aria-label="Retirer le contexte de la leçon"
-            className="inline-flex items-center justify-center w-11 h-11 -my-2.5 -mr-1.5 rounded-lg hover:bg-primary/10 transition-colors shrink-0"
+            className="-my-2.5 -mr-1.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted"
           >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
       {/* Enregistrement en cours */}
       {recorder.state === 'recording' && (
-        <div className="flex items-center gap-3 bg-muted border border-border rounded-xl px-3.5 py-2 min-h-11">
-          <span className="w-2.5 h-2.5 rounded-full bg-destructive animate-pulse motion-reduce:animate-none shrink-0" aria-hidden="true" />
+        <div className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-muted px-3.5 py-2">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
           <p className="flex-1 text-sm text-foreground" aria-live="polite">
-            Enregistrement… <span className="font-mono tabular-nums font-semibold">{fmtDuration(recorder.seconds)}</span>
-            <span className="text-xs text-muted-foreground"> / 2:00</span>
+            Enregistrement… <span className="font-mono font-medium tabular-nums">{fmtDuration(recorder.seconds)}</span>
+            <span className="text-muted-foreground"> / 2:00</span>
           </p>
           <button
             type="button"
@@ -650,8 +650,8 @@ function Composer({
 
       {/* Pré-écoute avant envoi */}
       {recorder.state === 'preview' && (
-        <div className="flex items-center gap-2 bg-muted border border-border rounded-xl px-3 py-2">
-          <audio controls src={previewUrl} className="flex-1 min-w-0 h-10" aria-label="Pré-écoute de votre note vocale" />
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2">
+          <audio controls src={previewUrl} className="h-10 min-w-0 flex-1" aria-label="Pré-écoute de votre note vocale" />
           <button
             type="button"
             onClick={recorder.cancel}
@@ -674,9 +674,9 @@ function Composer({
 
       {/* Photo sélectionnée, en attente d'envoi */}
       {image && recorder.state === 'idle' && (
-        <div className="flex items-center gap-2.5 mb-2 px-2.5 py-2 rounded-xl bg-muted border border-border">
-          <img src={image.url} alt="Aperçu de la photo à envoyer" className="w-12 h-12 rounded-lg object-cover shrink-0" />
-          <span className="flex-1 min-w-0 text-xs text-muted-foreground truncate">
+        <div className="mb-2 flex items-center gap-2.5 rounded-lg border border-border bg-muted px-2.5 py-2">
+          <img src={image.url} alt="Aperçu de la photo à envoyer" className="h-12 w-12 shrink-0 rounded-md object-cover" />
+          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
             {image.file.name}
           </span>
           <button
@@ -719,7 +719,7 @@ function Composer({
             disabled={disabled}
             placeholder={placeholder ?? 'Écrivez votre message…'}
             aria-label="Votre message"
-            className="flex-1 min-h-11 max-h-32 bg-muted border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:border-primary/50 focus:bg-card transition-colors disabled:opacity-50"
+            className="max-h-32 min-h-11 flex-1 resize-none rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-muted-foreground disabled:opacity-50"
           />
           {!image && (
             <Button
@@ -731,7 +731,7 @@ function Composer({
               title="Photo"
               className="w-11 h-11 shrink-0"
             >
-              <ImagePlus className="w-4 h-4 text-primary" aria-hidden="true" />
+              <ImagePlus className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}
           {showVoice && !text.trim() && !image && (
@@ -744,7 +744,7 @@ function Composer({
               title="Note vocale"
               className="w-11 h-11 shrink-0"
             >
-              <Mic className="w-4 h-4 text-primary" aria-hidden="true" />
+              <Mic className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}
           <Button
@@ -761,12 +761,12 @@ function Composer({
       )}
 
       {recorder.error && (
-        <p role="alert" className="text-xs text-destructive mt-2">
+        <p role="alert" className="mt-2 text-sm text-destructive">
           {recorder.error}
         </p>
       )}
       {imageError && (
-        <p role="alert" className="text-xs text-destructive mt-2">
+        <p role="alert" className="mt-2 text-sm text-destructive">
           {imageError}
         </p>
       )}
@@ -967,22 +967,20 @@ export default function ChatThread({
         )}
 
         {isError && !isLoading && (
-          <div className="h-full flex flex-col items-center justify-center text-center px-6 py-10">
-            <AlertCircle className="w-6 h-6 text-destructive mb-3" aria-hidden="true" />
-            <p className="text-sm font-bold text-foreground mb-1">Impossible de charger les messages</p>
-            <p className="text-xs text-muted-foreground max-w-[16rem]">
+          <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
+            <AlertCircle className="mb-3 h-6 w-6 text-destructive" aria-hidden="true" />
+            <p className="mb-1 text-base font-medium text-foreground">Impossible de charger les messages</p>
+            <p className="max-w-[18rem] text-sm leading-relaxed text-muted-foreground">
               Vérifiez votre connexion puis rouvrez la discussion.
             </p>
           </div>
         )}
 
         {!isLoading && !isError && messages.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-center px-6 py-10">
-            <div className="w-12 h-12 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center mb-4">
-              <MessageCircle className="w-5 h-5 text-primary" aria-hidden="true" />
-            </div>
-            <p className="text-sm font-bold text-foreground mb-1">{emptyTitle}</p>
-            <p className="text-xs text-muted-foreground leading-relaxed max-w-[16rem]">{emptyDescription}</p>
+          <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
+            <MessageCircle className="mb-3 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+            <p className="mb-1 text-base font-medium text-foreground">{emptyTitle}</p>
+            <p className="max-w-[20rem] text-sm leading-relaxed text-muted-foreground">{emptyDescription}</p>
           </div>
         )}
 
@@ -995,7 +993,7 @@ export default function ChatThread({
               return (
                 <li key={message.id} data-mid={message.id}>
                   {newDay && (
-                    <p className="text-center text-[10px] font-semibold text-muted-foreground uppercase tracking-wider my-3 first:mt-0">
+                    <p className="my-3 text-center text-xs text-muted-foreground first:mt-0">
                       {dayLabel(message.created_at)}
                     </p>
                   )}
@@ -1031,9 +1029,9 @@ export default function ChatThread({
         <button
           type="button"
           onClick={scrollToBottom}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 bg-primary text-primary-foreground text-xs font-semibold px-3.5 py-2.5 rounded-full shadow-lg shadow-primary/25 hover:bg-primary/90 transition-colors animate-in fade-in slide-in-from-bottom-1 duration-200 motion-reduce:animate-none"
+          className="absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-lg bg-foreground px-3.5 py-2.5 text-sm font-medium text-background shadow-card transition-colors hover:bg-foreground/90"
         >
-          <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+          <ArrowDown className="h-4 w-4" aria-hidden="true" />
           Nouveau message
         </button>
       )}
@@ -1047,9 +1045,9 @@ export default function ChatThread({
         {peerTyping && (
           <p className="text-xs text-muted-foreground pb-1 flex items-center gap-1.5">
             <span className="flex gap-0.5" aria-hidden="true">
-              <span className="w-1 h-1 rounded-full bg-muted-foreground animate-bounce motion-reduce:animate-none" style={{ animationDelay: '0ms' }} />
-              <span className="w-1 h-1 rounded-full bg-muted-foreground animate-bounce motion-reduce:animate-none" style={{ animationDelay: '150ms' }} />
-              <span className="w-1 h-1 rounded-full bg-muted-foreground animate-bounce motion-reduce:animate-none" style={{ animationDelay: '300ms' }} />
+              <span className="h-1 w-1 rounded-full bg-muted-foreground" />
+              <span className="h-1 w-1 rounded-full bg-muted-foreground" />
+              <span className="h-1 w-1 rounded-full bg-muted-foreground" />
             </span>
             {peerTyping.name ?? 'Quelqu’un'} écrit…
           </p>

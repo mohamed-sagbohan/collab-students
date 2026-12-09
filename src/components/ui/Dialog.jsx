@@ -24,7 +24,6 @@ export function Dialog({ open, onClose, title, description, labelledBy, children
     document.body.style.overflow = 'hidden'
 
     const getFocusable = () => Array.from(panelRef.current?.querySelectorAll(FOCUSABLE) ?? [])
-    // Focus le premier élément interactif du panneau (ou le panneau lui-même à défaut)
     ;(getFocusable()[0] ?? panelRef.current)?.focus()
 
     function onKeyDown(e) {
@@ -61,7 +60,7 @@ export function Dialog({ open, onClose, title, description, labelledBy, children
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+        className="absolute inset-0 bg-black/50"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -72,16 +71,15 @@ export function Dialog({ open, onClose, title, description, labelledBy, children
         aria-labelledby={labelledBy ?? (title ? titleId : undefined)}
         tabIndex={-1}
         className={cn(
-          'relative bg-card border border-border rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl',
-          'animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200 focus:outline-none',
+          'relative bg-card border border-border rounded-lg p-6 sm:p-8 w-full max-w-md shadow-card focus:outline-none',
           className
         )}
       >
         {title && (
-          <h2 id={titleId} className="font-display text-lg font-bold tracking-tight text-foreground mb-2">{title}</h2>
+          <h2 id={titleId} className="type-h2 text-foreground mb-2">{title}</h2>
         )}
         {description && (
-          <p className="text-sm text-muted-foreground leading-relaxed mb-5">{description}</p>
+          <p className="type-small text-muted-foreground mb-5">{description}</p>
         )}
         {children}
       </div>

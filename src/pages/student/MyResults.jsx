@@ -1,23 +1,28 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ClipboardList, Trophy, Keyboard, RotateCcw, ChevronRight, Target, Zap } from 'lucide-react'
+import { ClipboardList, ChevronRight, RotateCcw } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { StatCard } from '../../components/ui/StatCard'
-import { StatusBadge } from '../../components/ui/StatusBadge'
+import { cn } from '../../lib/utils'
 
 /** Seuil de réussite d'un quiz — aligné sur le trigger de la migration 029. */
 const PASS_PCT = 60
 
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 
-function scoreVariant(pct) {
-  if (pct >= 80) return 'success'
-  if (pct >= PASS_PCT) return 'warning'
-  return 'destructive'
+function scoreTone(pct) {
+  if (pct >= 80) return 'text-success'
+  if (pct >= PASS_PCT) return 'text-foreground'
+  return 'text-destructive'
+}
+
+function scoreLabel(pct) {
+  if (pct >= 80) return 'Acquis'
+  if (pct >= PASS_PCT) return 'Validé'
+  return 'À retravailler'
 }
 
 export default function MyResults() {
@@ -79,27 +84,34 @@ export default function MyResults() {
 
   if (isLoading) {
     return (
-      <div className="max-w-3xl mx-auto space-y-4">
+      <div className="mx-auto max-w-3xl">
         <Skeleton className="h-8 w-56" />
-        <div className="grid grid-cols-3 gap-3">
-          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
+        <Skeleton className="mt-4 h-4 w-80" />
+        <Skeleton className="mt-8 h-20 w-full" />
+        <div className="mt-8 space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-16" />
+          ))}
         </div>
-        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
       </div>
     )
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <div className="mb-6 sm:mb-8">
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Mes résultats</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+    <div className="mx-auto max-w-3xl">
+      <header className="border-b border-border pb-8">
+        <p className="text-sm font-medium text-muted-foreground">Progression</p>
+        <h1 className="type-h1 mt-2">Mes résultats</h1>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Vos scores aux quiz et vos performances de frappe, exercice par exercice.
         </p>
-      </div>
+      </header>
 
       {isError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-5 py-4 rounded-xl">
+        <div
+          role="alert"
+          className="mt-8 rounded-lg border border-destructive/30 bg-destructive/5 px-5 py-4 text-sm leading-relaxed text-destructive"
+        >
           Impossible de charger vos résultats. Vérifiez votre connexion puis rechargez la page.
         </div>
       )}
@@ -107,122 +119,167 @@ export default function MyResults() {
       {!isError && rows.length === 0 && (
         <EmptyState
           icon={ClipboardList}
-          title="Aucun résultat pour l'instant"
+          title="Aucun résultat pour l’instant"
           description="Faites les exercices des leçons : vos scores apparaîtront ici automatiquement."
-          className="p-12"
+          className="mt-8"
         />
       )}
 
       {!isError && rows.length > 0 && (
         <>
-          {/* Vue d'ensemble */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
-            <StatCard
-              icon={Trophy}
-              label="Quiz réussis"
-              value={`${passed.length}/${quizzes.length}`}
-              color="text-success"
-              bg="bg-success/10"
-              border="border-success/20"
-            />
-            <StatCard
-              icon={Target}
-              label="À retravailler"
-              value={toRetry.length}
-              color={toRetry.length > 0 ? 'text-warning' : undefined}
-              bg={toRetry.length > 0 ? 'bg-warning/10' : undefined}
-              border={toRetry.length > 0 ? 'border-warning/20' : undefined}
-              delay={60}
-            />
-            <StatCard icon={Zap} label="Record de frappe" value={bestWpm ? `${bestWpm} mots/min` : '—'} delay={120} />
-          </div>
+          {/* Vue d'ensemble — lignes chiffrées séparées par des filets */}
+          <dl className="mt-8 grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="py-5 sm:px-5 sm:first:pl-0">
+              <dt className="text-sm text-muted-foreground">Quiz réussis</dt>
+              <dd className="mt-1 text-2xl font-medium tabular-nums text-foreground">
+                {passed.length}
+                <span className="text-base font-normal text-muted-foreground"> / {quizzes.length}</span>
+              </dd>
+            </div>
+            <div className="py-5 sm:px-5">
+              <dt className="text-sm text-muted-foreground">À retravailler</dt>
+              <dd
+                className={cn(
+                  'mt-1 text-2xl font-medium tabular-nums',
+                  toRetry.length > 0 ? 'text-destructive' : 'text-foreground'
+                )}
+              >
+                {toRetry.length}
+              </dd>
+            </div>
+            <div className="py-5 sm:px-5 sm:last:pr-0">
+              <dt className="text-sm text-muted-foreground">Record de frappe</dt>
+              <dd className="mt-1 text-2xl font-medium tabular-nums text-foreground">
+                {bestWpm ? (
+                  <>
+                    {bestWpm}
+                    <span className="text-base font-normal text-muted-foreground"> mots/min</span>
+                  </>
+                ) : (
+                  '—'
+                )}
+              </dd>
+            </div>
+          </dl>
 
           {/* Quiz à retravailler */}
           {toRetry.length > 0 && (
-            <section aria-labelledby="retry-title" className="mb-6">
-              <h2 id="retry-title" className="text-base font-bold text-foreground mb-3 flex items-center gap-2">
-                <RotateCcw className="w-4 h-4 text-warning" aria-hidden="true" />
-                À retravailler
-              </h2>
-              <div className="space-y-2">
-                {toRetry.map((q) => (
-                  <Link
-                    key={q.exerciseId}
-                    to={`/cours/${q.courseId}/lecons/${q.lessonId}`}
-                    className="flex items-center gap-3 bg-warning/5 border border-warning/20 rounded-xl p-4 hover:border-warning/40 transition-colors group"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">{q.title}</p>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        Leçon : {q.lessonTitle} · meilleur score {q.best}% — objectif {PASS_PCT}%
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold text-warning shrink-0 flex items-center gap-1">
-                      Refaire le quiz
-                      <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-                    </span>
-                  </Link>
-                ))}
+            <section aria-labelledby="retry-title" className="mt-10">
+              <div className="flex items-center gap-2 border-b border-border pb-3">
+                <RotateCcw className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <h2 id="retry-title" className="type-h3">
+                  À retravailler
+                </h2>
               </div>
+              <ul className="divide-y divide-border border-b border-border">
+                {toRetry.map((q) => (
+                  <li key={q.exerciseId}>
+                    <Link
+                      to={`/cours/${q.courseId}/lecons/${q.lessonId}`}
+                      className="group flex min-h-16 items-center gap-4 py-4"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-base font-medium text-foreground transition-colors group-hover:text-primary">
+                          {q.title}
+                        </span>
+                        <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                          {q.lessonTitle} · meilleur score {q.best} % — objectif {PASS_PCT} %
+                        </span>
+                      </span>
+                      <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-primary sm:flex">
+                        Refaire le quiz
+                        <ChevronRight
+                          className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
           {/* Tous les quiz */}
           {quizzes.length > 0 && (
-            <section aria-labelledby="quiz-title" className="mb-6">
-              <h2 id="quiz-title" className="text-base font-bold text-foreground mb-3 flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-primary" aria-hidden="true" />
-                Mes quiz
-              </h2>
-              <div className="space-y-2">
-                {quizzes.map((q) => (
-                  <Link
-                    key={q.exerciseId}
-                    to={`/cours/${q.courseId}/lecons/${q.lessonId}`}
-                    className="flex items-center gap-3 bg-card border border-border rounded-xl p-4 hover:border-primary/30 transition-colors"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">{q.title}</p>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        {q.lessonTitle} · {q.attempts} tentative{q.attempts > 1 ? 's' : ''} · dernière le {dateFmt.format(new Date(q.lastAt))}
-                      </p>
-                    </div>
-                    <StatusBadge variant={scoreVariant(q.best)} className="shrink-0">
-                      {q.best}%
-                    </StatusBadge>
-                  </Link>
-                ))}
+            <section aria-labelledby="quiz-title" className="mt-10">
+              <div className="flex items-baseline justify-between gap-2 border-b border-border pb-3">
+                <h2 id="quiz-title" className="type-h3">
+                  Mes quiz
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {quizzes.length} quiz
+                </p>
               </div>
+              <ul className="divide-y divide-border border-b border-border">
+                {quizzes.map((q) => (
+                  <li key={q.exerciseId}>
+                    <Link
+                      to={`/cours/${q.courseId}/lecons/${q.lessonId}`}
+                      className="group flex min-h-16 items-center gap-4 py-4"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-base font-medium text-foreground transition-colors group-hover:text-primary">
+                          {q.title}
+                        </span>
+                        <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                          {q.lessonTitle} · {q.attempts} tentative{q.attempts > 1 ? 's' : ''} · dernière le{' '}
+                          {dateFmt.format(new Date(q.lastAt))}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-baseline gap-2 text-right">
+                        <span className="hidden text-sm text-muted-foreground sm:inline">
+                          {scoreLabel(q.best)}
+                        </span>
+                        <span className={cn('text-base font-medium tabular-nums', scoreTone(q.best))}>
+                          {q.best} %
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
           {/* Dactylographie */}
           {typing.length > 0 && (
-            <section aria-labelledby="typing-title">
-              <h2 id="typing-title" className="text-base font-bold text-foreground mb-3 flex items-center gap-2">
-                <Keyboard className="w-4 h-4 text-primary" aria-hidden="true" />
-                Dactylographie
-              </h2>
-              <div className="space-y-2">
-                {typing.map((t) => (
-                  <Link
-                    key={t.exerciseId}
-                    to={`/cours/${t.courseId}/lecons/${t.lessonId}`}
-                    className="flex items-center gap-3 bg-card border border-border rounded-xl p-4 hover:border-primary/30 transition-colors"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">{t.title}</p>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        {t.lessonTitle} · {t.sessions} session{t.sessions > 1 ? 's' : ''}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-sm font-extrabold text-primary">{t.bestWpm} mots/min</p>
-                      <p className="text-[10px] text-muted-foreground">{t.bestAccuracy}% de précision</p>
-                    </div>
-                  </Link>
-                ))}
+            <section aria-labelledby="typing-title" className="mt-10">
+              <div className="flex items-baseline justify-between gap-2 border-b border-border pb-3">
+                <h2 id="typing-title" className="type-h3">
+                  Dactylographie
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {typing.length} exercice{typing.length > 1 ? 's' : ''}
+                </p>
               </div>
+              <ul className="divide-y divide-border border-b border-border">
+                {typing.map((t) => (
+                  <li key={t.exerciseId}>
+                    <Link
+                      to={`/cours/${t.courseId}/lecons/${t.lessonId}`}
+                      className="group flex min-h-16 items-center gap-4 py-4"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-base font-medium text-foreground transition-colors group-hover:text-primary">
+                          {t.title}
+                        </span>
+                        <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                          {t.lessonTitle} · {t.sessions} session{t.sessions > 1 ? 's' : ''}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-base font-medium tabular-nums text-foreground">
+                          {t.bestWpm} mots/min
+                        </span>
+                        <span className="mt-0.5 block text-sm tabular-nums text-muted-foreground">
+                          {t.bestAccuracy} % de précision
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
         </>

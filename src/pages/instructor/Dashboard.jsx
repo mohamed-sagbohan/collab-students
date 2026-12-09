@@ -1,15 +1,13 @@
-﻿import { useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { BookOpen, Eye, Activity, Users } from 'lucide-react'
+import { BookOpen, Eye, Activity, Users, ArrowRight, PenLine } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
 import { StatCard } from '../../components/ui/StatCard'
-import { buttonVariants } from '../../components/ui/Button'
 import { PublishBadge } from '../../components/ui/StatusBadge'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { TableShell, Table, THead, TH, TBody, TR, TD, MobileCards } from '../../components/ui/Table'
-
 export default function InstructorDashboard() {
   // Charge tous les cours publiés accessibles (pas seulement ceux du formateur)
   const { data: courses, isLoading } = useQuery({
@@ -27,7 +25,6 @@ export default function InstructorDashboard() {
       return data ?? []
     },
   })
-
   // Compte les résultats d'exercices globaux pour ce tableau de bord
   const { data: activityStats } = useQuery({
     queryKey: ['instructor-activity-stats'],
@@ -46,133 +43,163 @@ export default function InstructorDashboard() {
       }
     },
   })
-
   const published = courses?.filter((c) => c.published).length ?? 0
-
+  const cards = [
+    { label: 'Cours au total', value: courses?.length ?? 0, icon: BookOpen },
+    { label: 'Cours publiés', value: published, icon: Eye },
+    { label: 'Exercices aujourd’hui', value: activityStats?.today ?? 0, icon: Activity },
+    { label: 'Apprenants actifs', value: activityStats?.students ?? 0, icon: Users },
+  ]
   return (
     <div>
-
       <PageHeader
         hero
         eyebrow="Espace formateur"
         title="Tableau de bord"
-        description="Vue d'ensemble du catalogue et des apprenants."
+        description="Vue d’ensemble du catalogue et des apprenants."
         actions={
-          <Link to="/formateur/suivi" className={buttonVariants()}>
-            <Activity className="w-4 h-4" aria-hidden="true" />
+          <Link
+            to="/formateur/suivi"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            <Activity className="h-4 w-4" aria-hidden="true" />
             Suivi en direct
           </Link>
         }
       />
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
-        {isLoading ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 sm:h-28" />)
-        ) : (
-          [
-            { label: 'Cours au total', value: courses?.length ?? 0, icon: BookOpen, color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/20' },
-            { label: 'Cours publiés', value: published, icon: Eye, color: 'text-success', bg: 'bg-success/10', border: 'border-success/20' },
-            { label: "Exercices aujourd'hui", value: activityStats?.today ?? 0, icon: Activity, color: 'text-violet-500', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
-            { label: 'Apprenants actifs', value: activityStats?.students ?? 0, icon: Users, color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
-          ].map((card, i) => <StatCard key={card.label} {...card} delay={i * 60} />)
-        )}
-      </div>
-
-      {/* Lien vers le suivi */}
-      <Link
-        to="/formateur/suivi"
-        className="flex items-center gap-4 bg-card border border-border rounded-3xl p-5 mb-6 shadow-card hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0 group"
-      >
-        <div className="w-11 h-11 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center shrink-0">
-          <Activity className="w-5 h-5 text-primary" />
+      {/* Chiffres */}
+      <section aria-labelledby="chiffres" className="mb-10">
+        <h2 id="chiffres" className="sr-only">Chiffres clés</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          {isLoading
+            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32" />)
+            : cards.map((card) => <StatCard key={card.label} {...card} />)
+          }
         </div>
-        <div className="flex-1">
-          <p className="font-bold text-foreground">Suivi en direct des exercices</p>
-          <p className="text-sm text-muted-foreground mt-0.5">Voyez les résultats des apprenants en temps réel.</p>
+      </section>
+      {/* Raccourcis */}
+      <section aria-labelledby="raccourcis" className="mb-10">
+        <div className="border-b border-border pb-3">
+          <h2 id="raccourcis" className="type-h3">Raccourcis</h2>
         </div>
-        <span className="text-xs font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-full shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-          Ouvrir →
-        </span>
-      </Link>
-
-      {/* Liste des cours */}
-      {isLoading && (
-        <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
-        </div>
-      )}
-
-      {!isLoading && courses?.length === 0 && (
-        <EmptyState
-          icon={BookOpen}
-          title="Aucun cours dans le catalogue"
-          description="Créez votre premier cours depuis l'éditeur pour le voir apparaître ici."
-        />
-      )}
-
-      {!isLoading && courses?.length > 0 && (
-        <div className="bg-card rounded-3xl border border-border overflow-hidden shadow-card">
-          <div className="px-4 sm:px-6 py-4 border-b border-border">
-            <h2 className="font-bold text-foreground text-sm">Catalogue de cours ({courses.length})</h2>
-          </div>
-
-          {/* Table desktop */}
-          <TableShell>
-            <Table>
-              <THead>
-                <TH>Cours</TH>
-                <TH>Formateur</TH>
-                <TH align="center">Leçons</TH>
-                <TH align="center">Statut</TH>
-              </THead>
-              <TBody>
-                {courses.map((course, i) => (
-                  <TR key={course.id} delay={Math.min(i, 10) * 30}>
-                    <TD>
-                      <p className="font-semibold text-foreground">{course.title}</p>
-                      {course.description && (
-                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1 max-w-xs">{course.description}</p>
-                      )}
-                    </TD>
-                    <TD className="text-sm text-muted-foreground">
-                      {course.profiles?.name ?? '—'}
-                    </TD>
-                    <TD align="center">
-                      <span className="inline-flex items-center gap-1 text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-lg font-medium border border-border">
-                        <BookOpen className="w-3 h-3" aria-hidden="true" />
-                        {course.lessons?.[0]?.count ?? 0}
-                      </span>
-                    </TD>
-                    <TD align="center">
-                      <PublishBadge published={course.published} />
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </TableShell>
-
-          {/* Cards mobile */}
-          <MobileCards>
-            {courses.map((course) => (
-              <div key={course.id} className="p-4">
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <p className="font-semibold text-foreground text-sm leading-snug">{course.title}</p>
-                  <PublishBadge published={course.published} className="shrink-0" />
-                </div>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <BookOpen className="w-3 h-3" />
-                    {course.lessons?.[0]?.count ?? 0} leçon{(course.lessons?.[0]?.count ?? 0) !== 1 ? 's' : ''}
+        <ul className="divide-y divide-border border-b border-border">
+          <li>
+            <Link to="/formateur/suivi" className="group flex min-h-16 items-center gap-4 py-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+                <Activity className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-medium text-foreground transition-colors group-hover:text-primary">
+                    Suivi en direct des exercices
                   </span>
-                  {course.profiles?.name && <><span>·</span><span>{course.profiles.name}</span></>}
-                </div>
-              </div>
-            ))}
-          </MobileCards>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                    En direct
+                  </span>
+                </span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
+                  Les résultats des apprenants arrivent dès qu’ils soumettent un exercice.
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link to="/formateur/editeur" className="group flex min-h-16 items-center gap-4 py-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+                <PenLine className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="text-base font-medium text-foreground transition-colors group-hover:text-primary">
+                  Écrire un cours
+                </span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
+                  Rédigez les leçons et les exercices, puis publiez quand tout est prêt.
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          </li>
+        </ul>
+      </section>
+      {/* Catalogue */}
+      <section aria-labelledby="catalogue">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
+          <h2 id="catalogue" className="type-h3">Catalogue</h2>
+          {!isLoading && courses?.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {courses.length} cours · {published} publiés
+            </p>
+          )}
         </div>
-      )}
+        {isLoading && (
+          <div className="mt-4 space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
+          </div>
+        )}
+        {!isLoading && courses?.length === 0 && (
+          <EmptyState
+            icon={BookOpen}
+            title="Aucun cours dans le catalogue"
+            description="Créez votre premier cours depuis l’éditeur pour le voir apparaître ici."
+          />
+        )}
+        {!isLoading && courses?.length > 0 && (
+          <div className="border-b border-border">
+            {/* Tableau desktop */}
+            <TableShell>
+              <Table>
+                <THead>
+                  <TH>Cours</TH>
+                  <TH>Formateur</TH>
+                  <TH align="center">Leçons</TH>
+                  <TH>Statut</TH>
+                </THead>
+                <TBody>
+                  {courses.map((course) => (
+                    <TR key={course.id}>
+                      <TD className="max-w-md">
+                        <p className="text-base font-medium text-foreground">{course.title}</p>
+                        {course.description && (
+                          <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{course.description}</p>
+                        )}
+                      </TD>
+                      <TD className="text-sm text-muted-foreground">
+                        {course.profiles?.name ?? '—'}
+                      </TD>
+                      <TD align="center" className="text-sm tabular-nums text-muted-foreground">
+                        {course.lessons?.[0]?.count ?? 0}
+                      </TD>
+                      <TD>
+                        <PublishBadge published={course.published} />
+                      </TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            </TableShell>
+            {/* Liste mobile */}
+            <MobileCards>
+              {courses.map((course) => {
+                const lessonCount = course.lessons?.[0]?.count ?? 0
+                return (
+                  <div key={course.id} className="py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-base font-medium leading-snug text-foreground">{course.title}</p>
+                      <PublishBadge published={course.published} className="shrink-0" />
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {lessonCount} leçon{lessonCount !== 1 ? 's' : ''}
+                      {course.profiles?.name ? ` · ${course.profiles.name}` : ''}
+                    </p>
+                  </div>
+                )
+              })}
+            </MobileCards>
+          </div>
+        )}
+      </section>
     </div>
   )
 }

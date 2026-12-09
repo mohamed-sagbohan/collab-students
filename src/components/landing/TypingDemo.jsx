@@ -36,7 +36,7 @@ export default function TypingDemo() {
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
         Exercice de frappe
       </p>
-      <div className="bg-muted rounded-xl p-3.5 font-mono text-sm leading-relaxed mb-3 select-none">
+      <div className="mb-3 rounded-lg bg-muted p-3.5 font-mono text-sm leading-relaxed select-none">
         {SENTENCE.split('').map((char, i) => (
           <span
             key={i}

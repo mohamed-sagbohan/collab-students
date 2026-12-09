@@ -33,9 +33,9 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
 
   return (
     <>
-      <div className="px-4 py-3 border-b border-border">
-        <p className="text-sm font-semibold text-foreground">{profile?.name}</p>
-        <p className="text-xs text-primary font-medium capitalize mt-0.5">{profile?.role}</p>
+      <div className="border-b border-border px-4 py-3">
+        <p className="text-sm font-medium text-foreground">{profile?.name}</p>
+        <p className="mt-0.5 text-xs capitalize text-muted-foreground">{profile?.role}</p>
       </div>
 
       {searchInMenu && (
@@ -55,7 +55,7 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
           onClick={() => onClose?.()}
           className="flex items-center gap-2.5 w-full px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border"
         >
-          <ClipboardList className="w-4 h-4 text-primary" aria-hidden="true" />
+          <ClipboardList className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
           Mes résultats
         </Link>
       )}
@@ -69,7 +69,7 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
           {optedOut ? (
             <MailX className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
           ) : (
-            <Mail className="w-4 h-4 text-primary" aria-hidden="true" />
+            <Mail className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
           )}
           {optedOut ? 'Réactiver les emails de relance' : 'Désactiver les emails de relance'}
         </button>
@@ -83,7 +83,7 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
           }}
           className="flex items-center gap-2.5 w-full px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border"
         >
-          <KeyRound className="w-4 h-4 text-primary" aria-hidden="true" />
+          <KeyRound className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
           Modifier mon mot de passe
         </button>
       )}

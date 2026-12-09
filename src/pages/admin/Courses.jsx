@@ -1,5 +1,6 @@
 ﻿import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Eye, EyeOff, Trash2 } from 'lucide-react'
+import { Link } from 'react-router'
+import { BookOpen, Eye, EyeOff, Trash2, PenLine } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
@@ -70,12 +71,17 @@ export default function AdminCourses() {
 
   return (
     <div>
-
       <PageHeader
         eyebrow="Administration"
         title="Cours"
         description={isLoading ? '—' : `${courses?.length} cours · ${published} publiés`}
       />
+
+      {deleteCourse.isError && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          Erreur : {deleteCourse.error?.message}
+        </p>
+      )}
 
       {isLoading && (
         <div className="space-y-3">
@@ -92,8 +98,7 @@ export default function AdminCourses() {
       )}
 
       {!isLoading && courses?.length > 0 && (
-        <div className="bg-card rounded-3xl border border-border overflow-hidden shadow-card">
-
+        <div className="border-y border-border">
           {/* Table desktop */}
           <TableShell stickyHeader>
             <Table>
@@ -101,46 +106,66 @@ export default function AdminCourses() {
                 <TH>Cours</TH>
                 <TH>Formateur</TH>
                 <TH align="center">Leçons</TH>
-                <TH align="center">Statut</TH>
+                <TH>Statut</TH>
                 <TH align="right"><span className="sr-only">Actions</span></TH>
               </THead>
               <TBody>
-                {courses.map((course, i) => (
-                  <TR key={course.id} delay={Math.min(i, 12) * 30}>
-                    <TD>
-                      <p className="font-semibold text-foreground">{course.title}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1 max-w-xs">{course.description}</p>
+                {courses.map((course) => (
+                  <TR key={course.id}>
+                    <TD className="max-w-md">
+                      <Link
+                        to={`/admin/editeur/${course.id}`}
+                        className="-my-1.5 inline-flex min-h-11 items-center text-base font-medium text-foreground transition-colors hover:text-primary"
+                      >
+                        {course.title}
+                      </Link>
+                      {course.description && (
+                        <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{course.description}</p>
+                      )}
                     </TD>
-                    <TD className="text-muted-foreground text-sm">
+                    <TD className="text-sm text-muted-foreground">
                       {course.profiles?.name ?? '—'}
                     </TD>
-                    <TD align="center">
-                      <span className="text-sm font-bold text-foreground">{course.lessons?.length ?? 0}</span>
+                    <TD align="center" className="text-sm tabular-nums text-muted-foreground">
+                      {course.lessons?.length ?? 0}
                     </TD>
-                    <TD align="center">
+                    <TD>
                       <button
+                        type="button"
                         onClick={() => togglePublished.mutate({ id: course.id, published: course.published })}
-                        aria-label={course.published ? `Dépublier le cours ${course.title}` : `Publier le cours ${course.title}`}
-                        className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
+                        aria-label={
                           course.published
-                            ? 'bg-success/10 text-success border-success/20 hover:bg-success/20'
-                            : 'bg-warning/10 text-warning border-warning/20 hover:bg-warning/20'
-                        }`}
+                            ? `Dépublier le cours ${course.title}`
+                            : `Publier le cours ${course.title}`
+                        }
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
                       >
                         {course.published
-                          ? <><Eye className="w-3 h-3" aria-hidden="true" /> Publié</>
-                          : <><EyeOff className="w-3 h-3" aria-hidden="true" /> Brouillon</>
+                          ? <><Eye className="h-4 w-4" aria-hidden="true" /> Publié</>
+                          : <><EyeOff className="h-4 w-4" aria-hidden="true" /> Brouillon</>
                         }
                       </button>
                     </TD>
                     <TD align="right">
-                      <button
-                        onClick={() => handleDelete(course.id, course.title)}
-                        aria-label={`Supprimer le cours ${course.title}`}
-                        className="inline-flex items-center justify-center w-11 h-11 -my-2 text-muted-foreground hover:text-destructive transition-colors rounded-lg hover:bg-destructive/10"
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <Link
+                          to={`/admin/editeur/${course.id}`}
+                          aria-label={`Modifier le cours ${course.title}`}
+                          title="Modifier"
+                          className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <PenLine className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(course.id, course.title)}
+                          aria-label={`Supprimer le cours ${course.title}`}
+                          title="Supprimer"
+                          className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </TD>
                   </TR>
                 ))}
@@ -148,43 +173,59 @@ export default function AdminCourses() {
             </Table>
           </TableShell>
 
-          {/* Cards mobile */}
+          {/* Cartes mobile */}
           <MobileCards>
-            {courses.map((course) => (
-              <div key={course.id} className="p-4">
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-foreground text-sm">{course.title}</p>
-                    <p className="text-xs text-muted-foreground">{course.profiles?.name} · {course.lessons?.length ?? 0} leçon{course.lessons?.length !== 1 ? 's' : ''}</p>
+            {courses.map((course) => {
+              const lessonCount = course.lessons?.length ?? 0
+              return (
+                <div key={course.id} className="py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={`/admin/editeur/${course.id}`}
+                        className="inline-flex min-h-11 items-center text-base font-medium leading-snug text-foreground transition-colors hover:text-primary"
+                      >
+                        {course.title}
+                      </Link>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {course.profiles?.name ? `${course.profiles.name} · ` : ''}
+                        {lessonCount} leçon{lessonCount !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Link
+                        to={`/admin/editeur/${course.id}`}
+                        aria-label={`Modifier le cours ${course.title}`}
+                        className="-m-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        <PenLine className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(course.id, course.title)}
+                        aria-label={`Supprimer le cours ${course.title}`}
+                        className="-m-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                   <button
-                    onClick={() => handleDelete(course.id, course.title)}
-                    aria-label={`Supprimer le cours ${course.title}`}
-                    className="inline-flex items-center justify-center w-11 h-11 -m-2 text-muted-foreground hover:text-destructive transition-colors rounded-lg hover:bg-destructive/10 shrink-0"
+                    type="button"
+                    onClick={() => togglePublished.mutate({ id: course.id, published: course.published })}
+                    className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    {course.published
+                      ? <><Eye className="h-4 w-4" aria-hidden="true" /> Publié</>
+                      : <><EyeOff className="h-4 w-4" aria-hidden="true" /> Brouillon</>
+                    }
                   </button>
                 </div>
-                <button
-                  onClick={() => togglePublished.mutate({ id: course.id, published: course.published })}
-                  className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
-                    course.published
-                      ? 'bg-success/10 text-success border-success/20'
-                      : 'bg-warning/10 text-warning border-warning/20'
-                  }`}
-                >
-                  {course.published
-                    ? <><Eye className="w-3 h-3" /> Publié</>
-                    : <><EyeOff className="w-3 h-3" /> Brouillon</>
-                  }
-                </button>
-              </div>
-            ))}
+              )
+            })}
           </MobileCards>
-
         </div>
       )}
-
     </div>
   )
 }

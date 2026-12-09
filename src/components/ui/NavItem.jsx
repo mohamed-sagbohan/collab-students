@@ -4,15 +4,16 @@ import { cn } from '@/lib/utils'
 /**
  * Item de navigation unifié (le pattern actif/inactif était dupliqué
  * entre Navbar et AdminLayout). Trois variantes :
- *  - `tab`    : onglet de la navbar apprenant (soulignement)
- *  - `pill`   : item de la sidebar formateur/admin (pastille)
+ *  - `tab`    : onglet de la navbar apprenant
+ *  - `pill`   : item de la sidebar formateur/admin
  *  - `bottom` : item de la bottom nav mobile (icône + libellé empilés)
+ * Toutes les cibles font au moins 44 px de haut.
  */
 const BASE = {
-  tab: 'inline-flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-colors',
-  pill: 'flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium border transition-colors',
+  tab: 'inline-flex items-center gap-2 px-3 min-h-11 rounded-md text-sm font-medium transition-colors',
+  pill: 'flex items-center gap-3 px-3 min-h-11 rounded-md text-sm font-medium border border-transparent transition-colors',
   bottom:
-    'flex flex-col items-center justify-center gap-1 flex-1 min-h-11 min-w-11 py-1.5 rounded-2xl text-[11px] font-medium transition-colors',
+    'flex flex-col items-center justify-center gap-1 flex-1 min-h-11 min-w-11 py-1.5 rounded-md text-xs font-medium transition-colors',
 }
 
 const ACTIVE = {
@@ -23,7 +24,7 @@ const ACTIVE = {
 
 const INACTIVE = {
   tab: 'text-muted-foreground hover:bg-muted hover:text-foreground',
-  pill: 'text-muted-foreground border-transparent hover:bg-muted hover:text-foreground',
+  pill: 'text-muted-foreground hover:bg-muted hover:text-foreground',
   bottom: 'text-muted-foreground hover:text-foreground',
 }
 

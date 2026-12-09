@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, Link, useLocation } from 'react-router'
 import { LayoutDashboard, BookOpen, Users, Activity, LogOut, GraduationCap, Menu, X, BarChart3, PenSquare, MessageCircle, KeyRound, Phone } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -57,35 +57,46 @@ function SidebarContent({ profile, logout, onClose, onChangePassword, missedCall
   const chatUnread = useStaffUnreadTotal()
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header sidebar */}
-      <div className="p-5 border-b border-border">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary/75 rounded-lg flex items-center justify-center shadow-md shadow-primary/25">
-              <GraduationCap className="w-4 h-4 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-foreground">LearnIT</span>
-          </div>
+    <div className="flex h-full flex-col">
+      {/* En-tête de la barre latérale */}
+      <div className="border-b border-border p-5">
+        <div className="flex items-center justify-between">
+          <Link to={profile?.role === 'admin' ? '/admin' : '/formateur'} className="flex min-h-11 items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background">
+              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-lg font-semibold leading-none tracking-tight">LearnIT</span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {profile?.role === 'admin' ? 'Administration' : 'Espace formateur'}
+              </span>
+            </span>
+          </Link>
           {onClose && (
-            <button onClick={onClose} aria-label="Fermer le menu" className="p-1.5 rounded-lg hover:bg-muted transition-colors lg:hidden">
-              <X className="w-4 h-4 text-muted-foreground" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer le menu"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
         </div>
+
         {/* Profil */}
-        <div className="flex items-center gap-3 p-3 bg-muted rounded-2xl border border-border">
-          <Avatar name={profile?.name} className="w-9 h-9" />
+        <div className="mt-5 flex items-center gap-3 border-t border-border pt-4">
+          <Avatar name={profile?.name} size="md" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-foreground truncate leading-none">{profile?.name}</p>
-            <span className="text-xs text-primary font-medium capitalize">{profile?.role}</span>
+            <p className="truncate text-sm font-medium text-foreground">{profile?.name}</p>
+            <p className="text-xs capitalize text-muted-foreground">{profile?.role}</p>
           </div>
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="p-3 flex-1 overflow-y-auto">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-2 mb-1">Navigation</p>
+      <nav aria-label="Navigation de l’espace" className="flex-1 overflow-y-auto p-3">
+        <p className="px-3 py-2 text-xs font-medium text-muted-foreground">Navigation</p>
         <div className="flex flex-col gap-0.5">
           {links.map(({ to, icon, label }) => (
             <NavItem
@@ -99,17 +110,20 @@ function SidebarContent({ profile, logout, onClose, onChangePassword, missedCall
               className="px-3"
               badge={
                 label === 'Suivi en direct' ? (
-                  <span className="ml-auto w-2 h-2 rounded-full bg-success animate-pulse shrink-0" aria-hidden="true" />
+                  <span className="ml-auto flex items-center gap-1.5 text-xs text-success">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                    <span className="sr-only">En direct</span>
+                  </span>
                 ) : label === 'Messagerie' && chatUnread > 0 ? (
                   <span
-                    className="ml-auto min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center shrink-0"
+                    className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-medium text-primary-foreground"
                     aria-label={`${chatUnread} message${chatUnread > 1 ? 's' : ''} non lu${chatUnread > 1 ? 's' : ''}`}
                   >
                     {chatUnread > 9 ? '9+' : chatUnread}
                   </span>
                 ) : label === 'Historique des appels' && missedCallsBadge > 0 ? (
                   <span
-                    className="ml-auto min-w-5 h-5 px-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full flex items-center justify-center shrink-0"
+                    className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-medium text-destructive-foreground"
                     aria-label={`${missedCallsBadge} appel${missedCallsBadge > 1 ? 's' : ''} manqué${missedCallsBadge > 1 ? 's' : ''}`}
                   >
                     {missedCallsBadge > 9 ? '9+' : missedCallsBadge}
@@ -121,24 +135,28 @@ function SidebarContent({ profile, logout, onClose, onChangePassword, missedCall
         </div>
       </nav>
 
-      {/* Footer */}
-      <div className="p-4 border-t border-border space-y-3">
-        <ThemeToggle />
+      {/* Pied de la barre latérale */}
+      <div className="space-y-1 border-t border-border p-3">
+        <div className="px-3 py-1">
+          <ThemeToggle />
+        </div>
         <button
+          type="button"
           onClick={() => {
             onClose?.()
             onChangePassword?.()
           }}
-          className="flex items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors px-1"
+          className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          <KeyRound className="w-4 h-4" />
+          <KeyRound className="h-4 w-4" aria-hidden="true" />
           Modifier mon mot de passe
         </button>
         <button
+          type="button"
           onClick={logout}
-          className="flex items-center gap-2.5 text-sm text-muted-foreground hover:text-destructive transition-colors px-1"
+          className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="h-4 w-4" aria-hidden="true" />
           Déconnexion
         </button>
       </div>
@@ -195,13 +213,13 @@ export default function AdminLayout() {
       {/* Overlay mobile */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} aria-hidden="true">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" />
+          <div className="enter-fade absolute inset-0 bg-foreground/25" />
         </div>
       )}
       <aside
         aria-label="Menu de navigation"
-        className={`fixed top-0 left-0 bottom-0 z-50 w-72 bg-card border-r border-border flex flex-col lg:hidden transition-transform duration-300 ease-out motion-reduce:transition-none ${
-          sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        className={`fixed bottom-0 left-0 top-0 z-50 flex w-72 flex-col border-r border-border bg-card transition-transform duration-300 ease-out motion-reduce:transition-none lg:hidden ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}>
         <SidebarContent
           profile={profile}
@@ -218,24 +236,25 @@ export default function AdminLayout() {
       <div className="flex-1 lg:ml-64 flex flex-col min-w-0">
 
         {/* Top bar mobile */}
-        <header className="lg:hidden sticky top-0 z-20 bg-card/80 backdrop-blur-md border-b border-border flex items-center gap-3 px-4 h-14">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-background px-4 lg:hidden">
           <button
+            type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Ouvrir le menu"
-            className="p-2 rounded-lg hover:bg-muted transition-colors"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <Menu className="w-5 h-5 text-foreground" />
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 bg-primary rounded-md flex items-center justify-center">
-              <GraduationCap className="w-3.5 h-3.5 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-foreground text-sm">LearnIT</span>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card">
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="text-sm font-semibold">LearnIT</span>
           </div>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto focus:outline-none">
-          <div key={location.pathname} className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 focus:outline-none sm:p-6 lg:p-10">
+          <div key={location.pathname} className="enter-fade mx-auto max-w-6xl">
             <LayoutBreadcrumb pathname={location.pathname} isAdmin={profile?.role === 'admin'} />
             <Outlet />
           </div>

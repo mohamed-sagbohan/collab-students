@@ -38,8 +38,8 @@ export default function CallHistoryList({ calls, currentUserId, onCallBack }) {
         const label = isMine ? 'Vous avez appelé' : (call.caller_name ?? 'Appel entrant')
 
         return (
-          <li key={call.id} className="flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-muted/60 transition-colors">
-            <span className={cn('w-9 h-9 rounded-full flex items-center justify-center shrink-0', ICON_VARIANT_CLASSES[meta.variant])}>
+          <li key={call.id} className="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted">
+            <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-md', ICON_VARIANT_CLASSES[meta.variant])}>
               <Icon className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="flex-1 min-w-0">
@@ -53,7 +53,7 @@ export default function CallHistoryList({ calls, currentUserId, onCallBack }) {
                 type="button"
                 onClick={() => onCallBack(call.call_type)}
                 aria-label={`Rappeler en ${call.call_type === 'video' ? 'vidéo' : 'audio'}`}
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 {call.call_type === 'video' ? <Video className="w-4 h-4" aria-hidden="true" /> : <Phone className="w-4 h-4" aria-hidden="true" />}
               </button>

@@ -45,7 +45,7 @@ function ToastItem({ toast, onDismiss }) {
       onFocus={pauseTimer}
       onBlur={startTimer}
       className={cn(
-        'pointer-events-auto flex items-start gap-3 bg-card border rounded-2xl shadow-2xl px-4 py-3.5',
+        'pointer-events-auto flex items-start gap-3 bg-card border rounded-lg shadow-card px-4 py-3',
         'animate-in fade-in slide-in-from-bottom-2 duration-200 motion-reduce:animate-none',
         accentClass
       )}
@@ -56,7 +56,7 @@ function ToastItem({ toast, onDismiss }) {
         type="button"
         onClick={() => onDismiss(toast.id)}
         aria-label="Fermer la notification"
-        className="shrink-0 p-2.5 -m-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+        className="flex h-11 w-11 shrink-0 -m-2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
       >
         <X className="w-4 h-4" aria-hidden="true" />
       </button>

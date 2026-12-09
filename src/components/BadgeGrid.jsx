@@ -1,48 +1,49 @@
 import { useQuery } from '@tanstack/react-query'
+import { Award, Lock } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { Skeleton } from './Skeleton'
-import { Lock } from 'lucide-react'
-import { BADGE_COLORS } from '../lib/accents'
+import { cn } from '../lib/utils'
 
-function BadgeCard({ badge, earned, earnedAt, delay = 0 }) {
-  const colors = BADGE_COLORS[badge.color] ?? BADGE_COLORS.amber
-
+function BadgeCard({ badge, earned, earnedAt }) {
   return (
-    <div
-      style={{ animationDelay: `${delay}ms` }}
-      className={`animate-in fade-in zoom-in-95 relative flex flex-col items-center gap-2 rounded-2xl border p-4 text-center transition-all hover:-translate-y-0.5 ${
-        earned
-          ? `${colors.bg} ${colors.border} shadow-sm hover:shadow-md`
-          : 'bg-muted/30 border-border opacity-50'
-      }`}
+    <li
+      className={cn(
+        'flex flex-col gap-3 rounded-lg border bg-card p-4',
+        earned ? 'border-border' : 'border-dashed border-border'
+      )}
     >
-      {/* Emoji / icône verrou */}
-      <div
-        className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl ${
-          earned ? `${colors.bg} border ${colors.border}` : 'bg-muted border border-border'
-        }`}
+      <span
+        className={cn(
+          'flex h-10 w-10 items-center justify-center rounded-md border',
+          earned
+            ? 'border-primary/20 bg-primary/10 text-primary'
+            : 'border-border bg-muted text-muted-foreground'
+        )}
       >
-        {earned ? badge.emoji : <Lock className="w-5 h-5 text-muted-foreground" />}
+        {earned ? (
+          <Award className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <Lock className="h-4 w-4" aria-hidden="true" />
+        )}
+      </span>
+
+      <div>
+        <p className={cn('text-sm font-medium', earned ? 'text-foreground' : 'text-muted-foreground')}>
+          {badge.name}
+        </p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{badge.description}</p>
       </div>
 
-      {/* Nom */}
-      <p className={`text-xs font-bold leading-tight ${earned ? 'text-foreground' : 'text-muted-foreground'}`}>
-        {badge.name}
+      <p className="mt-auto text-sm text-muted-foreground">
+        {earned && earnedAt
+          ? `Obtenu le ${new Date(earnedAt).toLocaleDateString('fr-FR', {
+              day: 'numeric',
+              month: 'long',
+            })}`
+          : 'À débloquer'}
       </p>
-
-      {/* Description */}
-      <p className="text-[10px] text-muted-foreground leading-snug">
-        {badge.description}
-      </p>
-
-      {/* Date d'obtention */}
-      {earned && earnedAt && (
-        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${colors.bg} ${colors.text}`}>
-          {new Date(earnedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-        </span>
-      )}
-    </div>
+    </li>
   )
 }
 
@@ -76,7 +77,7 @@ export default function BadgeGrid() {
 
   const isLoading = loadingBadges || loadingEarned
 
-  // Map badge_id → earliest awarded_at (certains badges peuvent être obtenus plusieurs fois, ex: course_complete)
+  // Map badge_id → earliest awarded_at (certains badges sont obtenus plusieurs fois)
   const earnedMap = earned.reduce((acc, ub) => {
     if (!acc[ub.badge_id] || ub.awarded_at < acc[ub.badge_id]) {
       acc[ub.badge_id] = ub.awarded_at
@@ -88,34 +89,35 @@ export default function BadgeGrid() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-36" />)}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <Skeleton key={i} className="h-40" />
+        ))}
       </div>
     )
   }
 
+  if (allBadges.length === 0) return null
+
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-bold text-foreground">Mes badges</h2>
-        <span className="text-xs font-semibold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-full">
-          {earnedCount} / {allBadges.length} obtenus
-        </span>
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="type-h3">Mes badges</h2>
+        <p className="text-sm text-muted-foreground">
+          {earnedCount} sur {allBadges.length} obtenus
+        </p>
       </div>
 
-      {/* Grille */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {allBadges.map((badge, i) => (
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {allBadges.map((badge) => (
           <BadgeCard
             key={badge.id}
             badge={badge}
             earned={!!earnedMap[badge.id]}
             earnedAt={earnedMap[badge.id]}
-            delay={Math.min(i, 12) * 40}
           />
         ))}
-      </div>
+      </ul>
     </div>
   )
 }

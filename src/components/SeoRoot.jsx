@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
 const SITE_URL = 'https://collab-students.vercel.app'
-const DEFAULT_TITLE = "LearnIT — Apprenez l'informatique à votre rythme"
+const DEFAULT_TITLE = "LearnIT — Apprendre l'informatique depuis le début"
 
 // Seules pages destinées à l'index Google. Tout le reste passe en noindex
 // et perd sa balise canonical : sans ça, chaque route (login, dashboard…)
@@ -11,6 +11,10 @@ const DEFAULT_TITLE = "LearnIT — Apprenez l'informatique à votre rythme"
 const INDEXABLE = {
   '/': DEFAULT_TITLE,
   '/guide': "Guide d'utilisation — LearnIT",
+  '/a-propos': 'À propos — LearnIT',
+  '/contact': 'Contact — LearnIT',
+  '/mentions-legales': 'Mentions légales — LearnIT',
+  '/confidentialite': 'Politique de confidentialité — LearnIT',
 }
 
 export default function SeoRoot() {

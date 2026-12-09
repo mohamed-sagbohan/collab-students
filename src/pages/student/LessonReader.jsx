@@ -1,18 +1,19 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { CheckCircle, ArrowLeft, ArrowRight, Zap, Clock, HelpCircle, Lock } from 'lucide-react'
+import { CheckCircle, ArrowLeft, ArrowRight, Clock, HelpCircle, Lock } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { sanitizeLessonHtml } from '../../lib/sanitizeHtml'
 import { injectHeadingIds, extractHeadings, readingTimeMinutes } from '../../lib/lessonContent'
 import { Skeleton } from '../../components/Skeleton'
-import { Button } from '../../components/ui/Button'
+import { Button, buttonVariants } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import { useChatWidget } from '../../components/chat/ChatWidget'
 import ExerciseRunner from '../../components/exercises/ExerciseRunner'
 import { useKeyboardType, KeyboardSelector, KeyboardCheatSheet } from '../../components/KeyboardSetup'
 import LessonComments from '../../components/LessonComments'
+import { cn } from '../../lib/utils'
 
 export default function LessonReader() {
   const { courseId, lessonId } = useParams()
@@ -186,37 +187,57 @@ export default function LessonReader() {
     firstTodoIndex !== -1 &&
     lessonIndex > firstTodoIndex
 
-  if (isLoading) return (
-    <div className="max-w-3xl mx-auto space-y-4">
-      <Skeleton className="h-4 w-28" />
-      <Skeleton className="h-8 w-2/3" />
-      <div className="space-y-3 mt-6">
-        {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-4 w-full" />)}
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="mt-6 h-8 w-2/3" />
+        <div className="mt-6 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-4 w-full" />
+          ))}
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
 
-  if (error) return <p className="text-destructive">Leçon introuvable.</p>
+  if (error) {
+    return (
+      <div className="mx-auto max-w-lg py-12 text-center">
+        <h1 className="type-h2">Leçon introuvable</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Cette leçon n’existe plus ou n’est pas publiée.
+        </p>
+        <Link
+          to={`/cours/${courseId}`}
+          className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'mt-5')}
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Retour au cours
+        </Link>
+      </div>
+    )
+  }
 
   // Cours séquentiel : cette leçon n'est pas encore débloquée.
   if (isLocked) {
     const firstTodo = siblings[firstTodoIndex]
     return (
-      <div className="max-w-md mx-auto text-center py-16">
-        <div className="w-14 h-14 bg-muted border border-border rounded-2xl flex items-center justify-center mx-auto mb-5">
-          <Lock className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
-        </div>
-        <h1 className="text-xl font-extrabold text-foreground mb-2">Leçon verrouillée</h1>
-        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-          Ce cours se suit dans l'ordre. Terminez d'abord la leçon
-          {' '}<span className="font-semibold text-foreground">« {firstTodo.title} »</span> pour débloquer celle-ci.
+      <div className="mx-auto max-w-md py-12 text-center">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-muted">
+          <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        </span>
+        <h1 className="type-h2 mt-5">Leçon verrouillée</h1>
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+          Ce cours se suit dans l’ordre. Terminez d’abord la leçon
+          {' '}<span className="font-medium text-foreground">« {firstTodo.title} »</span> pour débloquer celle-ci.
         </p>
         <Link
           to={`/cours/${courseId}/lecons/${firstTodo.id}`}
-          className="inline-flex items-center gap-2 bg-primary text-primary-foreground text-sm font-semibold px-5 py-3 rounded-xl hover:bg-primary/90 transition-colors"
+          className={cn(buttonVariants({ variant: 'primary' }), 'mt-6')}
         >
-          Reprendre là où j'en suis
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          Reprendre là où j’en suis
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
     )
@@ -227,9 +248,9 @@ export default function LessonReader() {
     return (
       <>
         {/* Fond visible derrière le modal */}
-        <div className="max-w-3xl mx-auto opacity-30 pointer-events-none select-none" aria-hidden>
-          <h1 className="text-2xl font-extrabold text-foreground mb-4">{lesson?.title}</h1>
-          <div className="bg-card border border-border rounded-2xl p-6 h-40" />
+        <div className="mx-auto max-w-3xl select-none opacity-30 pointer-events-none" aria-hidden>
+          <h1 className="type-h1">{lesson?.title}</h1>
+          <div className="mt-6 h-40 rounded-lg border border-border bg-card" />
         </div>
         <KeyboardSelector onSelect={selectKb} />
       </>
@@ -237,8 +258,7 @@ export default function LessonReader() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto xl:max-w-none xl:grid xl:grid-cols-[minmax(0,48rem)_13rem] xl:justify-center xl:gap-10">
-
+    <div className="xl:mx-auto xl:grid xl:max-w-[61rem] xl:grid-cols-[minmax(0,48rem)_13rem] xl:justify-center xl:gap-10">
       {/* Barre de progression de lecture */}
       <div
         role="progressbar"
@@ -246,7 +266,7 @@ export default function LessonReader() {
         aria-valuemax={100}
         aria-valuenow={Math.round(readProgress)}
         aria-label="Progression de lecture"
-        className="fixed top-14 sm:top-16 left-0 right-0 h-1 bg-transparent z-30 pointer-events-none"
+        className="pointer-events-none fixed left-0 right-0 top-14 z-30 h-0.5 bg-transparent sm:top-16"
       >
         <div
           className="h-full bg-primary transition-[width] duration-150 ease-out motion-reduce:transition-none"
@@ -255,162 +275,184 @@ export default function LessonReader() {
       </div>
 
       <div className="min-w-0">
+        <Link
+          to={`/cours/${courseId}`}
+          className="group inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
+          Retour au cours
+        </Link>
 
-      <Link
-        to={`/cours/${courseId}`}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6 group"
-      >
-        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" aria-hidden="true" />
-        Retour au cours
-      </Link>
+        {/* ── En-tête ───────────────────────────────────────────── */}
+        <header className="mt-2 border-b border-border pb-8">
+          {course?.title && (
+            <p className="text-sm font-medium text-muted-foreground">{course.title}</p>
+          )}
+          <h1 className="type-h1 mt-2">{lesson?.title}</h1>
+          <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              Environ {readMinutes} min de lecture
+            </span>
+            {lessonIndex >= 0 && siblings.length > 0 && (
+              <span className="tabular-nums">
+                Leçon {lessonIndex + 1} sur {siblings.length}
+              </span>
+            )}
+            {progress?.completed && (
+              <span className="inline-flex items-center gap-2 text-success">
+                <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                Terminée
+              </span>
+            )}
+          </p>
+        </header>
 
-      <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground mb-3">{lesson?.title}</h1>
+        {/* ── Contenu de la leçon ───────────────────────────────── */}
+        <article className="mt-8 max-w-[68ch]">
+          <div className="lesson-content" dangerouslySetInnerHTML={{ __html: html }} />
+        </article>
 
-      <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground mb-8">
-        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-        Environ {readMinutes} min de lecture
-      </p>
-
-      {/* Contenu de la leçon */}
-      <div className="bg-card border border-border rounded-3xl shadow-card p-6 sm:p-8 mb-8">
-        <div
-          className="lesson-content"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-      </div>
-
-      {/* Footer */}
-      <div className="border border-border rounded-3xl shadow-card p-5 sm:p-6 bg-card">
-        {progress?.completed ? (
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-success/10 border border-success/20 rounded-xl flex items-center justify-center shrink-0">
-              <CheckCircle className="w-5 h-5 text-success" aria-hidden="true" />
+        {/* ── Validation ────────────────────────────────────────── */}
+        <section
+          aria-label="Validation de la leçon"
+          className="mt-10 rounded-lg border border-border bg-card p-5 sm:p-6"
+        >
+          {progress?.completed ? (
+            <div className="flex items-center gap-3">
+              <CheckCircle className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-foreground">Leçon terminée</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                  Votre progression a été enregistrée.
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="font-bold text-foreground text-sm">Leçon complétée !</p>
-              <p className="text-xs text-muted-foreground">Votre progression a été enregistrée.</p>
+          ) : (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-medium text-foreground">Vous avez terminé cette leçon ?</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                  {canComplete
+                    ? 'Validez pour enregistrer votre progression.'
+                    : `Pour valider : ${missingSteps.join(' et ')}.`}
+                </p>
+              </div>
+              <Button
+                onClick={() => markComplete.mutate()}
+                loading={markComplete.isPending}
+                disabled={!canComplete}
+                title={canComplete ? undefined : `Pour valider : ${missingSteps.join(' et ')}.`}
+                className="w-full shrink-0 sm:w-auto"
+              >
+                {!markComplete.isPending &&
+                  (canComplete ? (
+                    <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Lock className="h-4 w-4" aria-hidden="true" />
+                  ))}
+                {markComplete.isPending ? 'Enregistrement…' : 'Marquer comme terminée'}
+              </Button>
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <p className="font-bold text-foreground text-sm mb-0.5">Vous avez terminé cette leçon ?</p>
-              <p className="text-xs text-muted-foreground">
-                {canComplete
-                  ? 'Validez pour enregistrer votre progression.'
-                  : `Pour valider : ${missingSteps.join(' et ')}.`}
+          )}
+        </section>
+
+        {/* ── Exercices ─────────────────────────────────────────── */}
+        {lesson?.exercises?.length > 0 && (
+          <section aria-labelledby="exercices" className="mt-12">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
+              <h2 id="exercices" className="type-h2">
+                Exercice{lesson.exercises.length > 1 ? 's' : ''} de la leçon
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {lesson.exercises.length} exercice{lesson.exercises.length > 1 ? 's' : ''}
               </p>
             </div>
+
+            {/* Fiche de raccourcis clavier si dactylo */}
+            {hasDactylo && kbType && (
+              <div className="mt-5">
+                <KeyboardCheatSheet type={kbType} onReset={resetKb} />
+              </div>
+            )}
+
+            <div className="mt-5 space-y-6">
+              {lesson.exercises.map((ex) => (
+                <div key={ex.id} className="rounded-lg border border-border bg-card p-5 sm:p-6">
+                  <ExerciseRunner exerciseId={ex.id} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── Besoin d'aide ─────────────────────────────────────── */}
+        {profile?.role === 'apprenante' && chat && (
+          <div className="mt-8 flex justify-center">
             <Button
-              onClick={() => markComplete.mutate()}
-              loading={markComplete.isPending}
-              disabled={!canComplete}
-              title={canComplete ? undefined : `Pour valider : ${missingSteps.join(' et ')}.`}
-              className="shrink-0 w-full sm:w-auto"
+              variant="secondary"
+              onClick={() => chat.openChat({ lesson: { id: lessonId, title: lesson?.title } })}
             >
-              {!markComplete.isPending && (
-                canComplete
-                  ? <CheckCircle className="w-4 h-4" aria-hidden="true" />
-                  : <Lock className="w-4 h-4" aria-hidden="true" />
-              )}
-              {markComplete.isPending ? 'Enregistrement...' : 'Marquer comme terminée'}
+              <HelpCircle className="h-4 w-4" aria-hidden="true" />
+              Je n’ai pas compris, poser une question
             </Button>
           </div>
         )}
+
+        {/* ── Navigation entre leçons ───────────────────────────── */}
+        {(prevLesson || nextLesson) && (
+          <nav aria-label="Navigation entre les leçons" className="mt-10 grid grid-cols-1 gap-px border-t border-border pt-2 sm:grid-cols-2">
+            {prevLesson && (
+              <Link
+                to={`/cours/${courseId}/lecons/${prevLesson.id}`}
+                className="group flex min-h-16 flex-col justify-center py-3 pr-4"
+              >
+                <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Leçon précédente
+                </span>
+                <span className="mt-1 truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
+                  {prevLesson.title}
+                </span>
+              </Link>
+            )}
+            {nextLesson && (
+              <Link
+                to={`/cours/${courseId}/lecons/${nextLesson.id}`}
+                className="group flex min-h-16 flex-col justify-center py-3 sm:items-end sm:border-l sm:border-border sm:pl-6 sm:text-right"
+              >
+                <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  Leçon suivante
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span className="mt-1 max-w-full truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
+                  {nextLesson.title}
+                </span>
+              </Link>
+            )}
+          </nav>
+        )}
+
+        {/* ── Commentaires ──────────────────────────────────────── */}
+        <div className="mt-10 border-t border-border pt-8">
+          <LessonComments lessonId={lessonId} />
+        </div>
       </div>
 
-      {/* Besoin d'aide : ouvre le chat avec le contexte de la leçon */}
-      {profile?.role === 'apprenante' && chat && (
-        <div className="mt-4 flex justify-center">
-          <Button
-            variant="secondary"
-            onClick={() => chat.openChat({ lesson: { id: lessonId, title: lesson?.title } })}
-          >
-            <HelpCircle className="w-4 h-4 text-primary" aria-hidden="true" />
-            Je n'ai pas compris, poser une question
-          </Button>
-        </div>
-      )}
-
-      {/* Exercices */}
-      {lesson?.exercises?.length > 0 && (
-        <div className="mt-6 space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center shrink-0">
-              <Zap className="w-4 h-4 text-primary" />
-            </div>
-            <h2 className="text-base font-bold text-foreground">
-              Exercice{lesson.exercises.length > 1 ? 's' : ''} de la leçon
-            </h2>
-          </div>
-
-          {/* Fiche de raccourcis clavier si dactylo */}
-          {hasDactylo && kbType && (
-            <KeyboardCheatSheet type={kbType} onReset={resetKb} />
-          )}
-
-          {lesson.exercises.map((ex) => (
-            <div key={ex.id} className="border border-border rounded-3xl shadow-card p-5 sm:p-6 bg-card">
-              <ExerciseRunner exerciseId={ex.id} />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Navigation entre leçons */}
-      {(prevLesson || nextLesson) && (
-        <nav aria-label="Navigation entre les leçons" className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {prevLesson && (
-            <Link
-              to={`/cours/${courseId}/lecons/${prevLesson.id}`}
-              className="group bg-card border border-border rounded-2xl p-4 hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-            >
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                Leçon précédente
-              </span>
-              <span className="block text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                {prevLesson.title}
-              </span>
-            </Link>
-          )}
-          {nextLesson && (
-            <Link
-              to={`/cours/${courseId}/lecons/${nextLesson.id}`}
-              className="group bg-card border border-border rounded-2xl p-4 text-right hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:col-start-2"
-            >
-              <span className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground mb-1">
-                Leçon suivante
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </span>
-              <span className="block text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                {nextLesson.title}
-              </span>
-            </Link>
-          )}
-        </nav>
-      )}
-
-      {/* Commentaires */}
-      <LessonComments lessonId={lessonId} />
-
-      </div>
-
-      {/* Sommaire (desktop large) */}
+      {/* ── Sommaire (desktop large) ────────────────────────────── */}
       {headings.length > 1 && (
         <aside className="hidden xl:block">
           <nav aria-label="Sommaire de la leçon" className="sticky top-24">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-              Sommaire
-            </p>
-            <ul className="space-y-1 border-l border-border">
+            <p className="mb-3 text-xs font-medium text-muted-foreground">Sommaire</p>
+            <ul className="border-l border-border">
               {headings.map((h) => (
                 <li key={h.id}>
                   <a
                     href={`#${h.id}`}
-                    className={`block py-1 pr-2 text-sm text-muted-foreground hover:text-primary transition-colors border-l-2 border-transparent hover:border-primary -ml-px leading-snug ${
+                    className={cn(
+                      '-ml-px flex min-h-11 items-center border-l-2 border-transparent py-1.5 pr-2 text-sm leading-snug text-muted-foreground transition-colors hover:border-primary hover:text-foreground',
                       h.level === 2 ? 'pl-3' : 'pl-6'
-                    }`}
+                    )}
                   >
                     {h.text}
                   </a>
@@ -420,7 +462,6 @@ export default function LessonReader() {
           </nav>
         </aside>
       )}
-
     </div>
   )
 }

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Phone, Video, Search, ChevronLeft, ChevronRight, PhoneIncoming, PhoneOutgoing } from 'lucide-react'
 import { useCallContext } from '../../components/calls/callContext'
 import { useStaffCalls, STAFF_CALLS_PAGE_SIZE, formatDuration } from '../../hooks/useCalls'
@@ -37,6 +37,9 @@ function durationLabel(call) {
 }
 
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+const selectClass =
+  'h-11 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition-colors hover:border-muted-foreground/60'
 
 export default function CallHistory() {
   const { call: activeCall, startCall } = useCallContext()
@@ -78,23 +81,23 @@ export default function CallHistory() {
         description={`${isLoading ? '—' : total} appel${total !== 1 ? 's' : ''} au total`}
       />
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <label className="relative block flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row">
+        <label className="relative block max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher une étudiante…"
             aria-label="Rechercher une étudiante"
-            className="w-full h-11 pl-9 pr-3 bg-card border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
+            className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-muted-foreground"
           />
         </label>
         <select
           value={callType}
           onChange={(e) => setCallType(e.target.value)}
           aria-label="Filtrer par type d'appel"
-          className="h-11 px-3 bg-card border border-border rounded-xl text-sm text-foreground focus:outline-none focus:border-primary/50 transition-colors"
+          className={selectClass}
         >
           <option value="">Tous types</option>
           <option value="audio">Audio</option>
@@ -104,7 +107,7 @@ export default function CallHistory() {
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           aria-label="Filtrer par statut"
-          className="h-11 px-3 bg-card border border-border rounded-xl text-sm text-foreground focus:outline-none focus:border-primary/50 transition-colors"
+          className={selectClass}
         >
           <option value="">Tous statuts</option>
           <option value="ended">Terminé</option>
@@ -129,7 +132,7 @@ export default function CallHistory() {
       )}
 
       {!isLoading && calls.length > 0 && (
-        <div className="bg-card rounded-3xl border border-border overflow-hidden shadow-card">
+        <div className="border-y border-border">
 
           <TableShell stickyHeader>
             <Table>
@@ -143,30 +146,34 @@ export default function CallHistory() {
                 <TH align="right"><span className="sr-only">Actions</span></TH>
               </THead>
               <TBody>
-                {calls.map((row, i) => {
+                {calls.map((row) => {
                   const variant = statusVariant(row.status)
                   return (
-                    <TR key={row.id} delay={Math.min(i, 12) * 30}>
+                    <TR key={row.id}>
                       <TD>
                         <div className="flex items-center gap-3">
                           <Avatar name={row.student_name} className="w-9 h-9" />
-                          <p className="font-semibold text-foreground">{row.student_name}</p>
+                          <p className="font-medium text-foreground">{row.student_name}</p>
                         </div>
                       </TD>
                       <TD>
-                        {row.call_type === 'video' ? <Video className="w-4 h-4 text-muted-foreground" aria-label="Vidéo" /> : <Phone className="w-4 h-4 text-muted-foreground" aria-label="Audio" />}
+                        {row.call_type === 'video'
+                          ? <Video className="h-4 w-4 text-muted-foreground" aria-label="Vidéo" />
+                          : <Phone className="h-4 w-4 text-muted-foreground" aria-label="Audio" />}
                       </TD>
-                      <TD className="text-muted-foreground text-xs">
+                      <TD className="text-sm text-muted-foreground">
                         <span className="inline-flex items-center gap-1.5">
-                          {row.caller_is_student ? <PhoneIncoming className="w-3.5 h-3.5" aria-hidden="true" /> : <PhoneOutgoing className="w-3.5 h-3.5" aria-hidden="true" />}
+                          {row.caller_is_student
+                            ? <PhoneIncoming className="h-4 w-4" aria-hidden="true" />
+                            : <PhoneOutgoing className="h-4 w-4" aria-hidden="true" />}
                           {row.caller_is_student ? 'Reçu' : 'Sortant'}
                         </span>
                       </TD>
                       <TD>
                         <StatusBadge variant={variant}>{statusLabel(row, variant)}</StatusBadge>
                       </TD>
-                      <TD className="text-muted-foreground text-xs tabular-nums">{durationLabel(row)}</TD>
-                      <TD className="text-muted-foreground text-xs">{dateFmt.format(new Date(row.started_at))}</TD>
+                      <TD className="text-sm tabular-nums text-muted-foreground">{durationLabel(row)}</TD>
+                      <TD className="text-sm text-muted-foreground">{dateFmt.format(new Date(row.started_at))}</TD>
                       <TD align="right">
                         <div className="flex items-center justify-end gap-1">
                           <button
@@ -174,18 +181,18 @@ export default function CallHistory() {
                             onClick={() => callBack(row, 'audio')}
                             disabled={activeCall.status !== 'idle'}
                             aria-label={`Rappeler ${row.student_name} en audio`}
-                            className="inline-flex items-center justify-center w-9 h-9 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-lg disabled:opacity-30 disabled:pointer-events-none"
+                            className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
                           >
-                            <Phone className="w-4 h-4" aria-hidden="true" />
+                            <Phone className="h-4 w-4" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => callBack(row, 'video')}
                             disabled={activeCall.status !== 'idle'}
                             aria-label={`Rappeler ${row.student_name} en vidéo`}
-                            className="inline-flex items-center justify-center w-9 h-9 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-lg disabled:opacity-30 disabled:pointer-events-none"
+                            className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
                           >
-                            <Video className="w-4 h-4" aria-hidden="true" />
+                            <Video className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                       </TD>
@@ -200,24 +207,26 @@ export default function CallHistory() {
             {calls.map((row) => {
               const variant = statusVariant(row.status)
               return (
-                <div key={row.id} className="p-4 flex items-center gap-3">
+                <div key={row.id} className="flex items-center gap-3 p-4">
                   <Avatar name={row.student_name} size="lg" />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-foreground text-sm truncate">{row.student_name}</p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{row.student_name}</p>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                       {row.call_type === 'video' ? 'Vidéo' : 'Audio'} · {statusLabel(row, variant)}
                       {row.status === 'ended' && ` · ${durationLabel(row)}`}
                     </p>
-                    <p className="text-xs text-muted-foreground/70">{dateFmt.format(new Date(row.started_at))}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{dateFmt.format(new Date(row.started_at))}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => callBack(row, row.call_type)}
                     disabled={activeCall.status !== 'idle'}
                     aria-label={`Rappeler ${row.student_name}`}
-                    className="inline-flex items-center justify-center w-11 h-11 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors rounded-lg shrink-0 disabled:opacity-30 disabled:pointer-events-none"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
                   >
-                    {row.call_type === 'video' ? <Video className="w-4 h-4" aria-hidden="true" /> : <Phone className="w-4 h-4" aria-hidden="true" />}
+                    {row.call_type === 'video'
+                      ? <Video className="h-4 w-4" aria-hidden="true" />
+                      : <Phone className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
               )
@@ -227,28 +236,28 @@ export default function CallHistory() {
           {pageCount > 1 && (
             <nav
               aria-label="Pagination des appels"
-              className="flex items-center justify-between gap-3 px-4 py-3 border-t border-border"
+              className="flex items-center justify-between gap-3 border-t border-border px-4 py-3"
             >
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
-                className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl text-sm font-medium text-foreground border border-border hover:border-primary/30 hover:bg-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
               >
-                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 Précédent
               </button>
-              <span className="text-xs text-muted-foreground" aria-live="polite">
+              <span className="text-sm text-muted-foreground" aria-live="polite">
                 Page {page + 1} / {pageCount}
               </span>
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
                 disabled={page >= pageCount - 1}
-                className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl text-sm font-medium text-foreground border border-border hover:border-primary/30 hover:bg-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
               >
                 Suivant
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </nav>
           )}

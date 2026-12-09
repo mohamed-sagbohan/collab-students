@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useId } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Save, Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, BookOpen } from 'lucide-react'
@@ -9,6 +9,7 @@ import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { Button, buttonVariants } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import { Breadcrumb } from '../../components/ui/Breadcrumb'
+import { inputClasses } from '../../components/ui/Input'
 import { cn } from '../../lib/utils'
 
 export default function CourseForm() {
@@ -20,12 +21,17 @@ export default function CourseForm() {
   const toast = useToast()
   const titleId = useId()
   const descId = useId()
+  const levelId = useId()
+  const durationId = useId()
+  const durationHintId = `${durationId}-hint`
   const isNew = courseId === 'nouveau'
   const isAdmin = profile?.role === 'admin'
   const base = isAdmin ? '/admin/editeur' : '/formateur/editeur'
 
   const [title, setTitle]       = useState('')
   const [desc, setDesc]         = useState('')
+  const [level, setLevel]       = useState('')
+  const [durationMin, setDurationMin] = useState('')
   const [published, setPublished] = useState(false)
   const [sequential, setSequential] = useState(false)
   const [saved, setSaved]       = useState(false)
@@ -36,7 +42,7 @@ export default function CourseForm() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('courses')
-        .select('id, title, description, published, sequential')
+        .select('id, title, description, published, sequential, level, duration_min')
         .eq('id', courseId)
         .single()
       if (error) throw error
@@ -49,6 +55,8 @@ export default function CourseForm() {
     if (course) {
       setTitle(course.title ?? '')
       setDesc(course.description ?? '')
+      setLevel(course.level ?? '')
+      setDurationMin(course.duration_min == null ? '' : String(course.duration_min))
       setPublished(course.published ?? false)
       setSequential(course.sequential ?? false)
     }
@@ -70,12 +78,28 @@ export default function CourseForm() {
   })
 
   // Sauvegarde cours
+  const trimmedDurationMin = durationMin.trim()
+  const parsedDurationMin = trimmedDurationMin === '' ? null : Number(trimmedDurationMin)
+  const durationValid =
+    parsedDurationMin === null || (Number.isInteger(parsedDurationMin) && parsedDurationMin > 0)
+
+  const LEVEL_OPTIONS = ['Débutant', 'Intermédiaire', 'Avancé']
+
   const saveCourse = useMutation({
     mutationFn: async () => {
+      if (!durationValid) throw new Error('Durée invalide')
       if (isNew) {
         const { data, error } = await supabase
           .from('courses')
-          .insert({ title, description: desc, published, sequential, instructor_id: user.id })
+          .insert({
+            title,
+            description: desc,
+            level: level || null,
+            duration_min: parsedDurationMin,
+            published,
+            sequential,
+            instructor_id: user.id,
+          })
           .select('id')
           .single()
         if (error) throw error
@@ -83,7 +107,14 @@ export default function CourseForm() {
       }
       const { error } = await supabase
         .from('courses')
-        .update({ title, description: desc, published, sequential })
+        .update({
+          title,
+          description: desc,
+          level: level || null,
+          duration_min: parsedDurationMin,
+          published,
+          sequential,
+        })
         .eq('id', courseId)
       if (error) throw error
       return courseId
@@ -92,7 +123,7 @@ export default function CourseForm() {
       queryClient.invalidateQueries({ queryKey: ['editor-courses', user?.id] })
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
-      toast.success(isNew ? 'Cours créé !' : 'Cours enregistré.')
+      toast.success(isNew ? 'Cours créé.' : 'Cours enregistré.')
       if (isNew) navigate(`${base}/${newId}`, { replace: true })
     },
     onError: () => toast.error("Impossible d'enregistrer le cours. Réessayez."),
@@ -129,6 +160,13 @@ export default function CourseForm() {
     reorderLessons.mutate({ a: lessons[index], b: lessons[target] })
   }
 
+  const switchClass = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg'
+  const switchTrackClass = (on) =>
+    cn(
+      'relative h-[22px] w-10 rounded-full border transition-colors',
+      on ? 'border-foreground bg-foreground' : 'border-border bg-muted'
+    )
+
   return (
     <div className="max-w-2xl">
       <Breadcrumb
@@ -138,169 +176,219 @@ export default function CourseForm() {
         ]}
       />
 
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground mb-6">
+      <h1 className="type-h1 mb-6 text-foreground">
         {isNew ? 'Nouveau cours' : 'Modifier le cours'}
       </h1>
 
       {/* Formulaire cours */}
-      <div className="bg-card border border-border rounded-3xl p-5 sm:p-6 mb-6 space-y-4">
+      <div className="mb-10 space-y-5 border-y border-border py-6">
         <div>
-          <label htmlFor={titleId} className="block text-xs font-semibold text-foreground mb-1.5">Titre du cours *</label>
+          <label htmlFor={titleId} className="mb-1.5 block text-sm font-medium text-foreground">
+            Titre du cours *
+          </label>
           <input
             id={titleId}
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="ex : Introduction à l'informatique"
-            className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-colors"
+            placeholder="ex : Introduction à l’informatique"
+            className={inputClasses}
           />
         </div>
 
         <div>
-          <label htmlFor={descId} className="block text-xs font-semibold text-foreground mb-1.5">Description</label>
+          <label htmlFor={descId} className="mb-1.5 block text-sm font-medium text-foreground">
+            Description
+          </label>
           <textarea
             id={descId}
             value={desc}
             onChange={(e) => setDesc(e.target.value)}
             placeholder="Brève description du contenu et des objectifs du cours…"
             rows={3}
-            className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card resize-none transition-colors"
+            className={cn(inputClasses, 'h-auto min-h-24 resize-none py-2.5')}
           />
         </div>
 
-        {/* Toggle publié */}
-        <div className="flex items-center gap-3">
+        {/* Niveau + durée (migration 044 ; champs optionnels) */}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor={levelId} className="mb-1.5 block text-sm font-medium text-foreground">
+              Niveau
+            </label>
+            <select
+              id={levelId}
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              className={cn(inputClasses, 'cursor-pointer')}
+            >
+              <option value="">Non précisé</option>
+              {LEVEL_OPTIONS.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor={durationId} className="mb-1.5 block text-sm font-medium text-foreground">
+              Durée estimée (minutes)
+            </label>
+            <input
+              id={durationId}
+              type="number"
+              value={durationMin}
+              onChange={(e) => setDurationMin(e.target.value)}
+              placeholder="ex : 45"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              aria-invalid={!durationValid}
+              aria-describedby={durationHintId}
+              className={inputClasses}
+            />
+            <p id={durationHintId} className={cn('mt-1.5 text-sm', durationValid ? 'text-muted-foreground' : 'text-destructive')}>
+              {durationValid ? 'Optionnel. Entier strictement positif.' : 'Saisissez un nombre entier supérieur à 0.'}
+            </p>
+          </div>
+        </div>
+
+        {/* Publication */}
+        <div className="flex items-start gap-3">
           <button
             type="button"
             role="switch"
             aria-checked={published}
             aria-label={published ? 'Dépublier le cours' : 'Publier le cours'}
             onClick={() => setPublished((p) => !p)}
-            className={`relative w-10 h-[22px] rounded-full border transition-colors after:absolute after:-inset-3 after:content-[''] ${
-              published ? 'bg-success border-success' : 'bg-muted border-border'
-            }`}
+            className={switchClass}
           >
-            <span
-              aria-hidden="true"
-              className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform motion-reduce:transition-none ${
-                published ? 'translate-x-5' : 'translate-x-0.5'
-              }`}
-            />
+            <span aria-hidden="true" className={switchTrackClass(published)}>
+              <span
+                className={cn(
+                  'absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform motion-reduce:transition-none',
+                  published ? 'translate-x-5' : 'translate-x-0.5'
+                )}
+              />
+            </span>
           </button>
-          <span className="text-sm font-medium text-foreground">
-            {published
-              ? <span className="text-success flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> Publié — visible par les apprenants</span>
-              : <span className="text-muted-foreground flex items-center gap-1"><EyeOff className="w-3.5 h-3.5" /> Brouillon — non visible</span>
-            }
+          <span className="text-sm text-foreground">
+            {published ? (
+              <span className="flex items-center gap-1.5">
+                <Eye className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                Publié — visible par les apprenants
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-muted-foreground">
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+                Brouillon — non visible
+              </span>
+            )}
           </span>
         </div>
 
-        {/* Toggle parcours séquentiel */}
-        <div className="flex items-center gap-3">
+        {/* Parcours séquentiel */}
+        <div className="flex items-start gap-3">
           <button
             type="button"
             role="switch"
             aria-checked={sequential}
             aria-label={sequential ? 'Désactiver le parcours séquentiel' : 'Activer le parcours séquentiel'}
             onClick={() => setSequential((s) => !s)}
-            className={`relative w-10 h-[22px] rounded-full border transition-colors after:absolute after:-inset-3 after:content-[''] ${
-              sequential ? 'bg-primary border-primary' : 'bg-muted border-border'
-            }`}
+            className={switchClass}
           >
-            <span
-              aria-hidden="true"
-              className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform motion-reduce:transition-none ${
-                sequential ? 'translate-x-5' : 'translate-x-0.5'
-              }`}
-            />
+            <span aria-hidden="true" className={switchTrackClass(sequential)}>
+              <span
+                className={cn(
+                  'absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform motion-reduce:transition-none',
+                  sequential ? 'translate-x-5' : 'translate-x-0.5'
+                )}
+              />
+            </span>
           </button>
-          <span className="text-sm font-medium text-foreground">
-            {sequential ? (
-              <span className="text-primary">Parcours séquentiel — les leçons se débloquent dans l'ordre</span>
-            ) : (
-              <span className="text-muted-foreground">Parcours libre — les leçons sont accessibles dans n'importe quel ordre</span>
-            )}
+          <span className="text-sm text-foreground">
+            {sequential
+              ? 'Parcours séquentiel — les leçons se débloquent dans l’ordre'
+              : <span className="text-muted-foreground">Parcours libre — les leçons sont accessibles dans n’importe quel ordre</span>
+            }
           </span>
         </div>
 
-        <Button
-          onClick={() => saveCourse.mutate()}
-          disabled={!title.trim()}
-          loading={saveCourse.isPending}
-        >
-          {!saveCourse.isPending && <Save className="w-4 h-4" aria-hidden="true" />}
-          {saveCourse.isPending ? 'Enregistrement…' : saved ? '✓ Enregistré !' : 'Enregistrer le cours'}
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button
+            onClick={() => saveCourse.mutate()}
+            disabled={!title.trim() || !durationValid}
+            loading={saveCourse.isPending}
+          >
+            {!saveCourse.isPending && <Save className="h-4 w-4" aria-hidden="true" />}
+            {saveCourse.isPending ? 'Enregistrement…' : saved ? 'Enregistré' : 'Enregistrer le cours'}
+          </Button>
+          {saved && <span className="text-sm text-muted-foreground" role="status">Modifications enregistrées.</span>}
+        </div>
       </div>
 
       {/* Section leçons (uniquement si le cours existe déjà) */}
       {!isNew && (
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-primary" />
-              Leçons
-              <span className="text-xs font-semibold text-muted-foreground">({lessons.length})</span>
+        <section aria-labelledby="lecons">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-3">
+            <h2 id="lecons" className="type-h3">
+              Leçons {lessons.length > 0 && <span className="text-muted-foreground">({lessons.length})</span>}
             </h2>
             <Link
               to={`${base}/${courseId}/lecons/nouveau`}
-              className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'rounded-xl')}
+              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
             >
-              <Plus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Ajouter une leçon
             </Link>
           </div>
 
           {loadingLessons ? (
-            <div className="space-y-2">
+            <div className="mt-4 space-y-2">
               {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-14" />)}
             </div>
           ) : lessons.length === 0 ? (
-            <div className="bg-card border border-dashed border-border rounded-3xl p-8 text-center">
-              <BookOpen className="w-8 h-8 text-muted-foreground mx-auto mb-3 opacity-40" />
+            <div className="mt-4 py-8 text-center">
+              <BookOpen className="mx-auto mb-3 h-6 w-6 text-muted-foreground" aria-hidden="true" />
               <p className="text-sm text-muted-foreground">Aucune leçon. Commencez par en ajouter une.</p>
             </div>
           ) : (
-            <div className="space-y-2">
+            <ul className="divide-y divide-border border-b border-border">
               {lessons.map((lesson, i) => (
-                <div
-                  key={lesson.id}
-                  style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
-                  className="animate-in fade-in slide-in-from-bottom-1 flex items-center gap-3 bg-card border border-border rounded-xl p-3.5 hover:border-primary/20 transition-colors"
-                >
-                  <div className="flex flex-col shrink-0 -my-1">
+                <li key={lesson.id} className="flex items-center gap-3 py-3">
+                  <div className="-my-1 flex shrink-0 flex-col">
                     <button
+                      type="button"
                       onClick={() => moveLesson(i, -1)}
                       disabled={i === 0}
                       title="Monter"
                       aria-label={`Monter la leçon ${lesson.title}`}
-                      className="p-1.5 rounded text-muted-foreground/60 hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
                     >
-                      <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => moveLesson(i, 1)}
                       disabled={i === lessons.length - 1}
                       title="Descendre"
                       aria-label={`Descendre la leçon ${lesson.title}`}
-                      className="p-1.5 rounded text-muted-foreground/60 hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
                     >
-                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
-                  <span className="w-6 h-6 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold flex items-center justify-center shrink-0">
-                    {i + 1}
-                  </span>
-                  <span className="flex-1 text-sm font-medium text-foreground truncate">{lesson.title}</span>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <span className="w-6 shrink-0 text-sm tabular-nums text-muted-foreground">{i + 1}.</span>
+                  <span className="min-w-0 flex-1 truncate text-base text-foreground">{lesson.title}</span>
+                  <div className="flex shrink-0 items-center gap-1">
                     <Link
                       to={`${base}/${courseId}/lecons/${lesson.id}`}
                       aria-label={`Modifier la leçon ${lesson.title}`}
-                      className="inline-flex items-center justify-center w-11 h-11 -my-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                      title="Modifier"
+                      className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
-                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
                     </Link>
                     <button
+                      type="button"
                       onClick={async () => {
                         const ok = await confirm({
                           title: 'Supprimer cette leçon ?',
@@ -311,16 +399,17 @@ export default function CourseForm() {
                         if (ok) deleteLesson.mutate(lesson.id)
                       }}
                       aria-label={`Supprimer la leçon ${lesson.title}`}
-                      className="inline-flex items-center justify-center w-11 h-11 -my-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                      title="Supprimer"
+                      className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                     >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
       )}
     </div>
   )

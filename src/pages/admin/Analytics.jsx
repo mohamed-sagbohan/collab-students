@@ -1,5 +1,5 @@
 ﻿import { useQuery } from '@tanstack/react-query'
-import { BarChart3, Users, BookOpen, Zap, Target, Download } from 'lucide-react'
+import { Users, BookOpen, Target, Zap, Download } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
 import { StatCard } from '../../components/ui/StatCard'
@@ -31,7 +31,7 @@ function MiniBar({ value, max, variant, label }) {
   return (
     <div className="flex items-center gap-3">
       <ProgressBar value={value} max={max} variant={variant} size="sm" label={label} className="flex-1" />
-      <span className="text-xs font-bold text-foreground w-6 text-right shrink-0">{value}</span>
+      <span className="w-8 shrink-0 text-right text-sm tabular-nums text-foreground">{value}</span>
     </div>
   )
 }
@@ -157,104 +157,130 @@ export default function AdminAnalytics() {
 
   const isLoading = loadingGlobal || loadingDaily || loadingCourses || loadingStudents
 
+  const cards = [
+    { label: 'Utilisateurs', value: globalStats?.totalUsers ?? 0, icon: Users, to: '/admin/utilisateurs' },
+    { label: 'Cours publiés', value: globalStats?.totalCourses ?? 0, icon: BookOpen, to: '/admin/cours' },
+    { label: 'Exercices faits', value: globalStats?.totalExercises ?? 0, icon: Zap },
+    { label: 'Leçons terminées', value: globalStats?.totalResults ?? 0, icon: Target },
+  ]
+
   return (
     <div>
-      {/* Header */}
       <PageHeader
-        eyebrow="Analytics"
-        eyebrowIcon={BarChart3}
-        title="Statistiques de la plateforme"
-        description="Vue d'ensemble de l'activité des apprenants."
+        eyebrow="Administration"
+        title="Statistiques"
+        description="L’activité des apprenants, mesurée sur les résultats réellement enregistrés."
         actions={
           <Button variant="secondary" onClick={handleExportAll}>
-            <Download className="w-4 h-4 text-primary" aria-hidden="true" />
-            Exporter tout (CSV)
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Exporter les résultats
           </Button>
         }
       />
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
-        {isLoading ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28" />) : [
-          { label: 'Utilisateurs', value: globalStats?.totalUsers ?? 0,    icon: Users,     color: 'text-violet-500', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
-          { label: 'Cours publiés',  value: globalStats?.totalCourses ?? 0,  icon: BookOpen,  color: 'text-primary',    bg: 'bg-primary/10',    border: 'border-primary/20' },
-          { label: 'Exercices faits',value: globalStats?.totalExercises ?? 0,icon: Zap,       color: 'text-warning',  bg: 'bg-warning/10',  border: 'border-warning/20' },
-          { label: 'Leçons complétées',value: globalStats?.totalResults ?? 0,icon: Target,    color: 'text-success',bg: 'bg-success/10',border: 'border-success/20' },
-        ].map((card, i) => <StatCard key={card.label} {...card} delay={i * 60} />)}
-      </div>
+      {/* Chiffres clés */}
+      <section aria-labelledby="chiffres" className="mb-10">
+        <h2 id="chiffres" className="sr-only">Chiffres clés</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          {isLoading
+            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32" />)
+            : cards.map((card) => <StatCard key={card.label} {...card} />)
+          }
+        </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-
+      {/* Détails */}
+      <div className="grid grid-cols-1 gap-x-8 border-t border-border lg:grid-cols-3">
         {/* Activité 7 jours */}
-        <div className="lg:col-span-1 bg-card border border-border rounded-3xl p-5 sm:p-6 animate-in fade-in slide-in-from-bottom-1 duration-500">
-          <h2 className="font-bold text-foreground text-sm mb-4">Activité — 7 derniers jours</h2>
+        <section aria-labelledby="activite" className="border-b border-border py-6 lg:border-b-0 lg:pr-8">
+          <h2 id="activite" className="type-h3">Activité</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Exercices soumis sur 7 jours</p>
           {loadingDaily ? (
-            <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div>
+            <div className="mt-4 space-y-3">
+              {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8" />)}
+            </div>
           ) : dailyStats?.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-6 text-center">Aucune donnée sur cette période.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Aucun exercice sur cette période.</p>
           ) : (
-            <div>
+            <div className="mt-4">
               <BarChart
                 data={dailyStats.map((d) => ({ label: d.day.split(' ')[0], values: [d.dactylo, d.qcm] }))}
-                series={[{ variant: 'primary' }, { variant: 'warning' }]}
-                ariaLabel="Nombre d'exercices réalisés par jour sur les 7 derniers jours, dactylographie et QCM empilés"
+                series={[{ variant: 'primary' }, { variant: 'neutral' }]}
+                ariaLabel="Nombre d’exercices réalisés par jour sur les 7 derniers jours, dactylographie et QCM empilés"
               />
-              <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border">
-                <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-primary" aria-hidden="true" /><span className="text-xs text-muted-foreground">Dactylo</span></div>
-                <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-warning" aria-hidden="true" /><span className="text-xs text-muted-foreground">QCM</span></div>
+              <div className="mt-4 flex items-center gap-4 border-t border-border pt-3">
+                <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-primary" aria-hidden="true" />
+                  Dactylographie
+                </span>
+                <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-muted-foreground" aria-hidden="true" />
+                  QCM
+                </span>
               </div>
             </div>
           )}
-        </div>
+        </section>
 
         {/* Top cours */}
-        <div className="bg-card border border-border rounded-3xl p-5 sm:p-6 animate-in fade-in slide-in-from-bottom-1 duration-500" style={{ animationDelay: '80ms' }}>
-          <h2 className="font-bold text-foreground text-sm mb-4">Top cours (leçons complétées)</h2>
+        <section aria-labelledby="top-cours" className="border-b border-border py-6 lg:border-b-0 lg:px-8">
+          <h2 id="top-cours" className="type-h3">Cours les plus suivis</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Leçons terminées, tous apprenants</p>
           {loadingCourses ? (
-            <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
-          ) : topCourses.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-6 text-center">Aucune donnée disponible pour l'instant.</p>
-          ) : (
-            <div className="space-y-4">
-              {topCourses.map((c, i) => (
-                <div key={c.title}>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xs font-bold text-primary w-4 shrink-0">#{i + 1}</span>
-                      <span className="text-xs text-foreground truncate">{c.title}</span>
-                    </div>
-                  </div>
-                  <MiniBar value={c.count} max={maxCourse} variant="primary" label={`Leçons complétées : ${c.title}`} />
-                </div>
-              ))}
+            <div className="mt-4 space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10" />)}
             </div>
+          ) : topCourses.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">Aucune leçon terminée pour l’instant.</p>
+          ) : (
+            <ol className="mt-4 space-y-4">
+              {topCourses.map((c, i) => (
+                <li key={c.title}>
+                  <div className="mb-1.5 flex items-baseline gap-2">
+                    <span className="w-5 shrink-0 text-sm tabular-nums text-muted-foreground">{i + 1}.</span>
+                    <span className="truncate text-sm text-foreground">{c.title}</span>
+                  </div>
+                  <MiniBar
+                    value={c.count}
+                    max={maxCourse}
+                    variant="neutral"
+                    label={`Leçons terminées pour ${c.title} : ${c.count}`}
+                  />
+                </li>
+              ))}
+            </ol>
           )}
-        </div>
+        </section>
 
         {/* Top apprenants */}
-        <div className="bg-card border border-border rounded-3xl p-5 sm:p-6 animate-in fade-in slide-in-from-bottom-1 duration-500" style={{ animationDelay: '160ms' }}>
-          <h2 className="font-bold text-foreground text-sm mb-4">Apprenants les plus actifs</h2>
+        <section aria-labelledby="top-apprenants" className="py-6 lg:pl-8">
+          <h2 id="top-apprenants" className="type-h3">Apprenants les plus actifs</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Exercices soumis, 500 derniers résultats</p>
           {loadingStudents ? (
-            <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
-          ) : topStudents.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-6 text-center">Aucune donnée disponible pour l'instant.</p>
-          ) : (
-            <div className="space-y-4">
-              {topStudents.map((s, i) => (
-                <div key={s.name}>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xs font-bold text-violet-400 w-4 shrink-0">#{i + 1}</span>
-                      <span className="text-xs text-foreground truncate">{s.name}</span>
-                    </div>
-                  </div>
-                  <MiniBar value={s.count} max={maxStudent} variant="violet" label={`Exercices réalisés : ${s.name}`} />
-                </div>
-              ))}
+            <div className="mt-4 space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10" />)}
             </div>
+          ) : topStudents.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">Aucun résultat enregistré pour l’instant.</p>
+          ) : (
+            <ol className="mt-4 space-y-4">
+              {topStudents.map((s, i) => (
+                <li key={s.name}>
+                  <div className="mb-1.5 flex items-baseline gap-2">
+                    <span className="w-5 shrink-0 text-sm tabular-nums text-muted-foreground">{i + 1}.</span>
+                    <span className="truncate text-sm text-foreground">{s.name}</span>
+                  </div>
+                  <MiniBar
+                    value={s.count}
+                    max={maxStudent}
+                    variant="neutral"
+                    label={`Exercices réalisés par ${s.name} : ${s.count}`}
+                  />
+                </li>
+              ))}
+            </ol>
           )}
-        </div>
-
+        </section>
       </div>
     </div>
   )

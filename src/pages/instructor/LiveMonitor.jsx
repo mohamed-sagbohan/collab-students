@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, Zap, Target, Users, Clock, Wifi, WifiOff, Keyboard, CheckCircle, Download } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -48,19 +48,19 @@ function ScoreBadge({ result }) {
     const wpm = result.wpm ?? 0
     const variant = wpm >= 50 ? 'success' : wpm >= 30 ? 'primary' : wpm >= 15 ? 'warning' : 'destructive'
     return (
-      <div className="flex items-center gap-2 shrink-0">
-        <StatusBadge variant={variant} icon={Zap} className="font-bold">
+      <div className="flex shrink-0 items-center gap-2">
+        <StatusBadge variant={variant} icon={Zap}>
           {wpm} wpm
         </StatusBadge>
-        <span className="text-xs text-muted-foreground">{result.accuracy ?? 0}%</span>
+        <span className="text-sm tabular-nums text-muted-foreground">{result.accuracy ?? 0} %</span>
       </div>
     )
   }
   const score = result.score_pct ?? 0
   const variant = score >= 80 ? 'success' : score >= 50 ? 'warning' : 'destructive'
   return (
-    <StatusBadge variant={variant} icon={Target} className="font-bold shrink-0">
-      {score}%
+    <StatusBadge variant={variant} icon={Target} className="shrink-0">
+      {score} %
     </StatusBadge>
   )
 }
@@ -68,11 +68,11 @@ function ScoreBadge({ result }) {
 function timeAgo(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime()
   const s = Math.floor(diff / 1000)
-  if (s < 60) return `il y a ${s}s`
+  if (s < 60) return `il y a ${s} s`
   const m = Math.floor(s / 60)
   if (m < 60) return `il y a ${m} min`
   const h = Math.floor(m / 60)
-  return `il y a ${h}h`
+  return `il y a ${h} h`
 }
 
 export default function LiveMonitor() {
@@ -127,13 +127,19 @@ export default function LiveMonitor() {
     return { total: results.length, todayCount: todayResults.length, avgWpm, avgScore }
   }, [results])
 
+  const cards = [
+    { label: 'Résultats aujourd’hui', value: stats.todayCount, icon: Activity },
+    { label: 'Apprenants en ligne', value: loadingOnline ? '—' : onlineCount ?? 0, icon: Users },
+    { label: 'WPM moyen (dactylo)', value: stats.avgWpm || '—', icon: Keyboard },
+    { label: 'Score moyen (QCM)', value: stats.avgScore ? `${stats.avgScore} %` : '—', icon: Target },
+  ]
+
   return (
     <div>
-      {/* Header */}
       <PageHeader
-        eyebrow="Suivi en direct"
+        eyebrow="Suivi"
         title="Activité des apprenants"
-        description="Résultats d'exercices en temps réel."
+        description="Les résultats d’exercices arrivent ici dès qu’ils sont soumis."
         actions={
           <>
             <Button
@@ -142,54 +148,47 @@ export default function LiveMonitor() {
               disabled={!results?.length}
               aria-label="Exporter les résultats en CSV"
             >
-              <Download className="w-4 h-4 text-primary" aria-hidden="true" />
+              <Download className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Exporter CSV</span>
             </Button>
-            <div className={`flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-xl border ${
-              connected
-                ? 'text-success bg-success/10 border-success/20'
-                : 'text-muted-foreground bg-muted border-border'
-            }`}>
-              {connected
-                ? <><Wifi className="w-4 h-4" aria-hidden="true" /><span>En direct</span><span className="w-2 h-2 rounded-full bg-success animate-pulse" aria-hidden="true" /></>
-                : <><WifiOff className="w-4 h-4" aria-hidden="true" /><span>Connexion…</span></>
-              }
-            </div>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              {connected ? (
+                <>
+                  <Wifi className="h-4 w-4" aria-hidden="true" />
+                  En direct
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  <WifiOff className="h-4 w-4" aria-hidden="true" />
+                  Reconnexion…
+                </>
+              )}
+            </p>
           </>
         }
       />
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
-        {isLoading ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 sm:h-28" />)
-        ) : (
-          [
-            { label: "Résultats aujourd'hui", value: stats.todayCount, icon: Activity, color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/20' },
-            {
-              label: 'Apprenants en ligne',
-              value: loadingOnline ? '—' : onlineCount ?? 0,
-              icon: Users,
-              color: 'text-violet-500',
-              bg: 'bg-violet-500/10',
-              border: 'border-violet-500/20',
-              trailing: <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" aria-hidden="true" title="Mis à jour en temps réel" />,
-            },
-            { label: 'WPM moyen (dactylo)', value: stats.avgWpm || '—', icon: Keyboard, color: 'text-warning', bg: 'bg-warning/10', border: 'border-warning/20' },
-            { label: 'Score moyen (QCM)', value: stats.avgScore ? `${stats.avgScore}%` : '—', icon: Target, color: 'text-success', bg: 'bg-success/10', border: 'border-success/20' },
-          ].map((card, i) => <StatCard key={card.label} {...card} delay={i * 60} />)
-        )}
-      </div>
+      {/* Chiffres */}
+      <section aria-labelledby="chiffres" className="mb-10">
+        <h2 id="chiffres" className="sr-only">Chiffres clés</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          {isLoading
+            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32" />)
+            : cards.map((card) => <StatCard key={card.label} {...card} />)
+          }
+        </div>
+      </section>
 
-      {/* Feed */}
-      <div className="bg-card rounded-3xl border border-border overflow-hidden shadow-card">
-        <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between">
-          <h2 className="font-bold text-foreground text-sm">Dernières soumissions</h2>
-          <span className="text-xs text-muted-foreground">{results?.length ?? 0} résultats</span>
+      {/* Flux */}
+      <section aria-labelledby="flux">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
+          <h2 id="flux" className="type-h3">Dernières soumissions</h2>
+          <p className="text-sm text-muted-foreground">{results?.length ?? 0} résultats</p>
         </div>
 
         {isLoading && (
-          <div className="p-4 space-y-3">
+          <div className="mt-4 space-y-3">
             {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
           </div>
         )}
@@ -197,64 +196,59 @@ export default function LiveMonitor() {
         {!isLoading && (!results || results.length === 0) && (
           <EmptyState
             icon={Activity}
-            title="Aucune activité pour l'instant"
-            description="Les résultats des apprenants apparaîtront ici en temps réel dès qu'ils soumettront un exercice."
-            className="border-0 rounded-none p-10 sm:p-14"
+            title="Aucune activité pour l’instant"
+            description="Les résultats des apprenants apparaîtront ici dès qu’ils soumettront un exercice."
+            className="border-0"
           />
         )}
 
         {!isLoading && results && results.length > 0 && (
-          <div className="divide-y divide-border/50">
+          <ul className="divide-y divide-border border-b border-border">
             {results.map((result) => {
               const isNew = newIds.has(result.id)
               const courseName = result.exercises?.lessons?.courses?.title
               const exerciseName = result.exercises?.title
 
               return (
-                <div
+                <li
                   key={result.id}
-                  className={`flex items-center gap-3 px-4 sm:px-6 py-3.5 transition-colors duration-500 ${
-                    isNew ? 'bg-primary/5 border-l-4 border-primary animate-in fade-in slide-in-from-top-2' : 'hover:bg-muted/30 border-l-4 border-transparent'
+                  className={`flex items-center gap-3 border-l-2 py-4 pl-3 transition-colors sm:pl-4 ${
+                    isNew ? 'border-foreground bg-muted' : 'border-transparent'
                   }`}
                 >
-                  {/* Avatar */}
-                  <Avatar name={result.profiles?.name} className="w-9 h-9" />
+                  <Avatar name={result.profiles?.name} />
 
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-sm font-semibold text-foreground truncate">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-0.5 flex items-center gap-2">
+                      <span className="truncate text-sm font-medium text-foreground">
                         {result.profiles?.name ?? 'Apprenant'}
                       </span>
                       {isNew && (
-                        <span className="text-xs font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full shrink-0">
-                          Nouveau
-                        </span>
+                        <span className="shrink-0 text-xs font-medium text-foreground">Nouveau</span>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground truncate">
+                    <p className="truncate text-sm text-muted-foreground">
                       {result.result_type === 'dactylographie'
-                        ? <><Keyboard className="w-3 h-3 inline mr-1" />Dactylo</>
-                        : <><CheckCircle className="w-3 h-3 inline mr-1" />QCM</>
+                        ? <><Keyboard className="mr-1 inline h-4 w-4" aria-hidden="true" />Dactylo</>
+                        : <><CheckCircle className="mr-1 inline h-4 w-4" aria-hidden="true" />QCM</>
                       }
-                      {exerciseName && <> · <span className="text-foreground/70">{exerciseName}</span></>}
+                      {exerciseName && <> · <span className="text-foreground">{exerciseName}</span></>}
                       {courseName && <> · <span className="hidden sm:inline">{courseName}</span></>}
                     </p>
                   </div>
 
-                  {/* Score + temps */}
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex shrink-0 items-center gap-3">
                     <ScoreBadge result={result} />
-                    <span className="text-xs text-muted-foreground hidden sm:inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> {timeAgo(result.created_at)}
+                    <span className="hidden items-center gap-1 text-sm text-muted-foreground sm:inline-flex">
+                      <Clock className="h-4 w-4" aria-hidden="true" /> {timeAgo(result.created_at)}
                     </span>
                   </div>
-                </div>
+                </li>
               )
             })}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
     </div>
   )
 }

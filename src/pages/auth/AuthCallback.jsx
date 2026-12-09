@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router'
-import { CheckCircle, XCircle, GraduationCap } from 'lucide-react'
+import { CheckCircle, XCircle, BookOpen, Loader2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { buttonVariants } from '../../components/ui/Button'
 
@@ -61,39 +61,35 @@ export default function AuthCallback() {
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-sm text-center">
 
-        <Link to="/" className="flex items-center justify-center gap-2 mb-10">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-            <GraduationCap className="w-4 h-4 text-primary-foreground" aria-hidden="true" />
-          </div>
-          <span className="font-bold text-foreground">LearnIT</span>
+        <Link to="/" className="mb-10 inline-flex min-h-11 items-center justify-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-muted">
+            <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          </span>
+          <span className="font-semibold text-foreground">LearnIT</span>
         </Link>
 
         {status === 'loading' && (
           <>
-            <div className="w-14 h-14 rounded-full border-4 border-primary border-t-transparent animate-spin mx-auto mb-5" />
-            <h1 className="text-lg font-semibold text-foreground mb-2">Confirmation en cours…</h1>
+            <Loader2 className="mx-auto mb-5 h-7 w-7 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden="true" />
+            <h1 className="type-h3 mb-2 text-foreground">Confirmation en cours…</h1>
             <p className="text-sm text-muted-foreground">Merci de patienter quelques instants.</p>
           </>
         )}
 
         {status === 'success' && (
           <>
-            <div className="w-16 h-16 bg-success/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
-              <CheckCircle className="w-8 h-8 text-success" aria-hidden="true" />
-            </div>
-            <h1 className="text-xl font-bold text-foreground mb-2">Compte confirmé !</h1>
-            <p className="text-sm text-muted-foreground mb-1">Votre adresse email a bien été vérifiée.</p>
+            <CheckCircle className="mx-auto mb-5 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <h1 className="type-h3 mb-2 text-foreground">Compte confirmé</h1>
+            <p className="mb-1 text-sm text-muted-foreground">Votre adresse email a bien été vérifiée.</p>
             <p className="text-xs text-muted-foreground">Redirection automatique…</p>
           </>
         )}
 
         {status === 'error' && (
           <>
-            <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
-              <XCircle className="w-8 h-8 text-destructive" />
-            </div>
-            <h1 className="text-xl font-bold text-foreground mb-2">Lien invalide</h1>
-            <p className="text-sm text-muted-foreground mb-6">{errorMsg}</p>
+            <XCircle className="mx-auto mb-5 h-8 w-8 text-destructive" aria-hidden="true" />
+            <h1 className="type-h3 mb-2 text-foreground">Lien invalide</h1>
+            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">{errorMsg}</p>
             <Link to="/register" className={buttonVariants()}>
               Créer un compte
             </Link>

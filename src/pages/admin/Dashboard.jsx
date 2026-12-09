@@ -1,6 +1,6 @@
 ﻿import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Users, BookOpen, Clock, TrendingUp, ArrowRight, Activity } from 'lucide-react'
+import { Users, BookOpen, Clock, TrendingUp, ArrowRight, Activity, PenLine } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
 import { StatCard } from '../../components/ui/StatCard'
@@ -26,95 +26,108 @@ export default function AdminDashboard() {
   })
 
   const cards = [
-    { label: 'Utilisateurs inscrits', value: stats?.users, icon: Users, bg: 'bg-primary/10', border: 'border-primary/20', color: 'text-primary', to: '/admin/utilisateurs' },
-    { label: 'Cours publiés', value: stats?.published, icon: BookOpen, bg: 'bg-success/10', border: 'border-success/20', color: 'text-success', to: '/admin/cours' },
-    { label: 'Brouillons', value: stats?.drafts, icon: Clock, bg: 'bg-warning/10', border: 'border-warning/20', color: 'text-warning', to: null },
-    { label: 'Leçons complétées', value: stats?.completions, icon: TrendingUp, bg: 'bg-violet-500/10', border: 'border-violet-500/20', color: 'text-violet-500', to: null },
+    { label: 'Utilisateurs inscrits', value: stats?.users, icon: Users, to: '/admin/utilisateurs' },
+    { label: 'Cours publiés', value: stats?.published, icon: BookOpen, to: '/admin/cours' },
+    { label: 'Brouillons', value: stats?.drafts, icon: Clock, to: '/admin/cours' },
+    { label: 'Leçons terminées', value: stats?.completions, icon: TrendingUp, to: '/admin/analytics' },
+  ]
+
+  const shortcuts = [
+    {
+      to: '/admin/suivi',
+      icon: Activity,
+      title: 'Suivi en direct des exercices',
+      description: 'Les résultats arrivent dès qu’un apprenant soumet un exercice.',
+      live: true,
+    },
+    {
+      to: '/admin/cours',
+      icon: PenLine,
+      title: 'Créer ou modifier un cours',
+      description: 'Rédigez les leçons, les exercices et publiez quand tout est prêt.',
+    },
+    {
+      to: '/admin/utilisateurs',
+      icon: Users,
+      title: 'Gérer les comptes',
+      description: 'Consultez les profils et ajustez les rôles.',
+    },
   ]
 
   return (
     <div>
-
       <PageHeader
         hero
         eyebrow="Administration"
-        title="Vue d'ensemble"
-        description="Statistiques en temps réel de la plateforme LearnIT."
+        title="Vue d’ensemble"
+        description="L’état de la plateforme en un coup d’œil."
       />
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8 sm:mb-10">
-        {isLoading
-          ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32" />)
-          : cards.map(({ label, value, icon, bg, border, color, to }, i) => (
-              <StatCard
-                key={label}
-                icon={icon}
-                label={label}
-                value={value ?? 0}
-                color={color}
-                bg={bg}
-                border={border}
-                to={to}
-                delay={i * 60}
-                trailing={to && <ArrowRight className={`w-4 h-4 ${color} opacity-40 group-hover:opacity-100 transition-opacity`} />}
-              />
-            ))
-        }
-      </div>
-
-      {/* Actions rapides */}
-      <div className="mb-4">
-        <div className="inline-flex items-center gap-2 bg-muted border border-border text-muted-foreground text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-          Actions rapides
+      {/* Statistiques */}
+      <section aria-labelledby="chiffres" className="mb-10">
+        <h2 id="chiffres" className="sr-only">
+          Chiffres clés
+        </h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          {isLoading
+            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32" />)
+            : cards.map(({ label, value, icon, to }) => (
+                <StatCard
+                  key={label}
+                  icon={icon}
+                  label={label}
+                  value={value ?? 0}
+                  to={to}
+                  trailing={
+                    <ArrowRight
+                      className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground"
+                      aria-hidden="true"
+                    />
+                  }
+                />
+              ))}
         </div>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-        <Link
-          to="/admin/suivi"
-          className="bg-card rounded-3xl border border-border p-5 sm:p-6 flex items-center gap-4 shadow-card hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0 group col-span-full sm:col-span-2"
-        >
-          <div className="w-11 h-11 bg-success/10 border border-success/20 rounded-xl flex items-center justify-center shrink-0">
-            <Activity className="w-5 h-5 text-success" aria-hidden="true" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-bold text-foreground mb-0.5">Suivi en direct des exercices</p>
-            <p className="text-sm text-muted-foreground hidden sm:block">Voyez les résultats des apprenants en temps réel dès qu'ils soumettent un exercice.</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="w-2 h-2 rounded-full bg-success animate-pulse" aria-hidden="true" />
-            <ArrowRight className="w-4 h-4 text-success opacity-40 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
-          </div>
-        </Link>
-        <Link
-          to="/admin/utilisateurs"
-          className="bg-card rounded-3xl border border-border p-5 sm:p-6 flex items-center gap-4 shadow-card hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0 group"
-        >
-          <div className="w-11 h-11 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center shrink-0">
-            <Users className="w-5 h-5 text-primary" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-bold text-foreground mb-0.5">Gérer les utilisateurs</p>
-            <p className="text-sm text-muted-foreground hidden sm:block">Consultez les comptes et modifiez les rôles.</p>
-          </div>
-          <ArrowRight className="w-4 h-4 text-primary opacity-40 group-hover:opacity-100 transition-opacity shrink-0" />
-        </Link>
+      </section>
 
-        <Link
-          to="/admin/cours"
-          className="bg-card rounded-3xl border border-border p-5 sm:p-6 flex items-center gap-4 shadow-card hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0 group"
-        >
-          <div className="w-11 h-11 bg-success/10 border border-success/20 rounded-xl flex items-center justify-center shrink-0">
-            <BookOpen className="w-5 h-5 text-success" aria-hidden="true" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-bold text-foreground mb-0.5">Gérer les cours</p>
-            <p className="text-sm text-muted-foreground hidden sm:block">Publiez, dépubliez ou supprimez des cours.</p>
-          </div>
-          <ArrowRight className="w-4 h-4 text-success opacity-40 group-hover:opacity-100 transition-opacity shrink-0" aria-hidden="true" />
-        </Link>
-      </div>
-
+      {/* Raccourcis */}
+      <section aria-labelledby="raccourcis">
+        <div className="border-b border-border pb-3">
+          <h2 id="raccourcis" className="type-h3">
+            Raccourcis
+          </h2>
+        </div>
+        <ul className="divide-y divide-border border-b border-border">
+          {shortcuts.map(({ to, icon: Icon, title, description, live }) => (
+            <li key={to + title}>
+              <Link to={to} className="group flex min-h-16 items-center gap-4 py-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+                  <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-medium text-foreground transition-colors group-hover:text-primary">
+                      {title}
+                    </span>
+                    {live && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                        En direct
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
+                    {description}
+                  </span>
+                </span>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   )
 }

@@ -14,10 +14,10 @@ import { TableShell, Table, THead, TH, TBody, TR, TD, MobileCards } from '../../
 const ROLES = ['apprenante', 'formateur', 'admin']
 const PAGE_SIZE = 25
 
-const roleBadge = {
-  apprenante: 'bg-primary/10 text-primary border-primary/20',
-  formateur: 'bg-violet-500/10 text-violet-500 border-violet-500/20',
-  admin: 'bg-warning/10 text-warning border-warning/20',
+const ROLE_LABEL = {
+  apprenante: 'Apprenante',
+  formateur: 'Formateur',
+  admin: 'Administrateur',
 }
 
 export default function AdminUsers() {
@@ -107,18 +107,18 @@ export default function AdminUsers() {
       />
 
       {deleteUser.isError && (
-        <p className="text-xs text-destructive mb-4">Erreur : {deleteUser.error?.message}</p>
+        <p role="alert" className="mb-4 text-sm text-destructive">Erreur : {deleteUser.error?.message}</p>
       )}
 
-      <label className="relative block mb-4 max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+      <label className="relative mb-6 block max-w-sm">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher un utilisateur…"
           aria-label="Rechercher un utilisateur par nom"
-          className="w-full h-11 pl-9 pr-3 bg-card border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
+          className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-muted-foreground"
         />
       </label>
 
@@ -137,7 +137,7 @@ export default function AdminUsers() {
       )}
 
       {!isLoading && users?.length > 0 && (
-        <div className="bg-card rounded-3xl border border-border overflow-hidden shadow-card">
+        <div className="border-y border-border">
 
           {/* Table desktop */}
           <TableShell stickyHeader>
@@ -149,20 +149,20 @@ export default function AdminUsers() {
                 <TH align="right"><span className="sr-only">Actions</span></TH>
               </THead>
               <TBody>
-                {users.map((user, i) => {
+                {users.map((user) => {
                   const isSelf = user.id === currentUser?.id
                   return (
-                    <TR key={user.id} delay={Math.min(i, 12) * 30}>
+                    <TR key={user.id}>
                       <TD>
                         <div className="flex items-center gap-3">
                           <Avatar name={user.name} className="w-9 h-9" />
                           <div>
-                            <p className="font-semibold text-foreground">{user.name}</p>
-                            <p className="text-xs text-muted-foreground font-mono">{user.id.slice(0, 8)}…</p>
+                            <p className="font-medium text-foreground">{user.name}</p>
+                            <p className="mt-0.5 font-mono text-xs text-muted-foreground">{user.id.slice(0, 8)}…</p>
                           </div>
                         </div>
                       </TD>
-                      <TD className="text-muted-foreground text-xs">
+                      <TD className="text-sm text-muted-foreground">
                         {new Date(user.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
                       </TD>
                       <TD>
@@ -170,9 +170,9 @@ export default function AdminUsers() {
                           value={user.role}
                           onChange={(e) => updateRole.mutate({ id: user.id, role: e.target.value })}
                           aria-label={`Rôle de ${user.name}`}
-                          className={`text-xs font-semibold px-3 py-1.5 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring/20 bg-transparent ${roleBadge[user.role] ?? 'bg-muted text-foreground border-border'}`}
+                          className="h-11 cursor-pointer rounded-lg border border-border bg-card px-3 text-sm text-foreground transition-colors hover:border-muted-foreground/60"
                         >
-                          {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                          {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r] ?? r}</option>)}
                         </select>
                       </TD>
                       <TD align="right">
@@ -198,20 +198,21 @@ export default function AdminUsers() {
             {users.map((user) => {
               const isSelf = user.id === currentUser?.id
               return (
-                <div key={user.id} className="p-4 flex items-center gap-3">
+                <div key={user.id} className="flex items-center gap-3 p-4">
                   <Avatar name={user.name} size="lg" />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-foreground text-sm truncate">{user.name}</p>
-                    <p className="text-xs text-muted-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
                       {new Date(user.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </p>
                   </div>
                   <select
                     value={user.role}
                     onChange={(e) => updateRole.mutate({ id: user.id, role: e.target.value })}
-                    className={`text-xs font-semibold px-2.5 py-1.5 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring/20 bg-transparent shrink-0 ${roleBadge[user.role] ?? 'bg-muted text-foreground border-border'}`}
+                    aria-label={`Rôle de ${user.name}`}
+                    className="h-11 shrink-0 cursor-pointer rounded-lg border border-border bg-card px-2 text-sm text-foreground"
                   >
-                    {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                    {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r] ?? r}</option>)}
                   </select>
                   <button
                     onClick={() => handleDelete(user.id, user.name)}
@@ -236,22 +237,22 @@ export default function AdminUsers() {
                 type="button"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0 || isFetching}
-                className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl text-sm font-medium text-foreground border border-border hover:border-primary/30 hover:bg-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
               >
-                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 Précédent
               </button>
-              <span className="text-xs text-muted-foreground" aria-live="polite">
+              <span className="text-sm text-muted-foreground" aria-live="polite">
                 Page {page + 1} / {pageCount}
               </span>
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
                 disabled={page >= pageCount - 1 || isFetching}
-                className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl text-sm font-medium text-foreground border border-border hover:border-primary/30 hover:bg-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
               >
                 Suivant
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </nav>
           )}

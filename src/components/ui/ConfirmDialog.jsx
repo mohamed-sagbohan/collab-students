@@ -32,7 +32,7 @@ export function ConfirmProvider({ children }) {
       <Dialog open={!!state} onClose={() => settle(false)} title={state?.title} className="max-w-sm">
         <div className="flex items-start gap-3 mb-6">
           {state?.danger && (
-            <div className="w-10 h-10 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5 text-destructive" />
             </div>
           )}

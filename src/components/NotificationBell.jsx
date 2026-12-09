@@ -7,11 +7,11 @@ import { supabase } from '../lib/supabase'
 import { acquireChannel } from '../lib/realtimeChannel'
 
 const TYPE_ICON = {
-  badge:         { Icon: Award,         color: 'text-warning',     bg: 'bg-warning/10',     border: 'border-warning/20' },
-  comment_reply: { Icon: MessageSquare, color: 'text-info',        bg: 'bg-info/10',        border: 'border-info/20' },
-  new_course:    { Icon: BookOpen,      color: 'text-primary',     bg: 'bg-primary/10',     border: 'border-primary/20' },
-  chat_message:  { Icon: MessageCircle, color: 'text-primary',     bg: 'bg-primary/10',     border: 'border-primary/20' },
-  missed_call:   { Icon: PhoneMissed,   color: 'text-destructive', bg: 'bg-destructive/10', border: 'border-destructive/20' },
+  badge:         { Icon: Award,         color: 'text-muted-foreground', bg: 'bg-muted', border: 'border-border' },
+  comment_reply: { Icon: MessageSquare, color: 'text-muted-foreground', bg: 'bg-muted', border: 'border-border' },
+  new_course:    { Icon: BookOpen,      color: 'text-muted-foreground', bg: 'bg-muted', border: 'border-border' },
+  chat_message:  { Icon: MessageCircle, color: 'text-muted-foreground', bg: 'bg-muted', border: 'border-border' },
+  missed_call:   { Icon: PhoneMissed,   color: 'text-destructive',      bg: 'bg-destructive/10', border: 'border-destructive/20' },
 }
 
 function timeAgo(dateStr) {
@@ -104,43 +104,43 @@ export default function NotificationBell() {
   return (
     <div ref={containerRef} className="relative">
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors"
+        className="relative flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-label="Notifications"
+        aria-expanded={open}
       >
-        <Bell className="w-4 h-4 text-muted-foreground" />
+        <Bell className="h-5 w-5" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex">
-            <span className="absolute inset-0 w-4 h-4 bg-primary rounded-full animate-ping opacity-75" />
-            <span className="relative w-4 h-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-medium leading-none text-primary-foreground">
+            {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="animate-in fade-in slide-in-from-top-1 duration-150 absolute right-0 top-full mt-2 w-80 bg-card border border-border rounded-2xl shadow-2xl z-50 overflow-hidden">
+        <div className="enter-fade absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-lg border border-border bg-card shadow-card">
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <p className="text-sm font-bold text-foreground">Notifications</p>
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <p className="text-sm font-medium text-foreground">Notifications</p>
             {unreadCount > 0 && (
               <button
+                type="button"
                 onClick={markAllRead}
-                className="flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 font-medium transition-colors"
+                className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
               >
-                <CheckCheck className="w-3 h-3" />
+                <CheckCheck className="h-4 w-4" aria-hidden="true" />
                 Tout marquer lu
               </button>
             )}
           </div>
 
           {/* Liste */}
-          <div className="max-h-96 overflow-y-auto divide-y divide-border/50">
+          <div className="max-h-96 divide-y divide-border overflow-y-auto">
             {notifications.length === 0 && (
               <div className="px-4 py-8 text-center">
-                <Bell className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-40" />
-                <p className="text-xs text-muted-foreground">Aucune notification pour l'instant.</p>
+                <Bell className="mx-auto mb-2 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                <p className="text-sm text-muted-foreground">Aucune notification pour l’instant.</p>
               </div>
             )}
             {notifications.map((notif) => {
@@ -148,25 +148,26 @@ export default function NotificationBell() {
               return (
                 <button
                   key={notif.id}
+                  type="button"
                   onClick={() => markRead(notif)}
-                  className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-muted/50 transition-colors ${
-                    !notif.read ? 'bg-primary/3' : ''
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted ${
+                    !notif.read ? 'bg-primary/5' : ''
                   }`}
                 >
-                  <div className={`w-8 h-8 rounded-lg ${bg} border ${border} flex items-center justify-center shrink-0 mt-0.5`}>
-                    <Icon className={`w-4 h-4 ${color}`} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-xs font-semibold leading-snug ${notif.read ? 'text-muted-foreground' : 'text-foreground'}`}>
+                  <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${bg} ${border}`}>
+                    <Icon className={`h-4 w-4 ${color}`} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-sm font-medium leading-snug ${notif.read ? 'text-muted-foreground' : 'text-foreground'}`}>
                       {notif.title}
-                    </p>
+                    </span>
                     {notif.body && (
-                      <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2 leading-snug">{notif.body}</p>
+                      <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-muted-foreground">{notif.body}</span>
                     )}
-                    <p className="text-[10px] text-muted-foreground/70 mt-1">{timeAgo(notif.created_at)}</p>
-                  </div>
+                    <span className="mt-1 block text-xs text-muted-foreground">{timeAgo(notif.created_at)}</span>
+                  </span>
                   {!notif.read && (
-                    <span className="w-2 h-2 bg-primary rounded-full shrink-0 mt-1.5" />
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                   )}
                 </button>
               )

@@ -1,17 +1,16 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { RotateCcw, Target, Zap, Clock, Lightbulb, MessageSquare, TrendingUp } from 'lucide-react'
+import { RotateCcw, Clock, TrendingUp } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { Button } from '../ui/Button'
 import { BarChart } from '../ui/BarChart'
 import { ProgressBar } from '../ui/ProgressBar'
-import { Confetti } from '../ui/Confetti'
 
 const LEVELS = [
-  { min: 0,  max: 14, label: 'Débutant',      color: 'text-destructive', bg: 'bg-destructive/10', border: 'border-destructive/20', emoji: '🐢' },
-  { min: 15, max: 29, label: 'Intermédiaire',  color: 'text-warning',    bg: 'bg-warning/10',     border: 'border-warning/20',     emoji: '🚶' },
-  { min: 30, max: 49, label: 'Avancé',         color: 'text-primary',    bg: 'bg-primary/10',     border: 'border-primary/20',     emoji: '🚴' },
-  { min: 50, max: Infinity, label: 'Expert',   color: 'text-success',    bg: 'bg-success/10',     border: 'border-success/20',     emoji: '🚀' },
+  { min: 0,  max: 14, label: 'Débutant',      color: 'text-destructive' },
+  { min: 15, max: 29, label: 'Intermédiaire',  color: 'text-warning' },
+  { min: 30, max: 49, label: 'Avancé',         color: 'text-primary' },
+  { min: 50, max: Infinity, label: 'Expert',   color: 'text-success' },
 ]
 
 function getLevel(wpm) {
@@ -59,24 +58,24 @@ function getAppreciation(wpm, accuracy) {
   }
 
   if (accuracy < 70) {
-    tips.push({ icon: '🎯', text: "Ralentissez et lisez le texte 2-3 mots à l'avance avant de taper. La précision d'abord, la vitesse viendra ensuite." })
+    tips.push("Ralentissez et lisez le texte 2-3 mots à l'avance avant de taper. La précision d'abord, la vitesse viendra ensuite.")
   } else if (accuracy < 85) {
-    tips.push({ icon: '👀', text: "Lisez un mot en avance pendant que vous tapez le mot actuel. Cela réduit les erreurs naturellement." })
+    tips.push("Lisez un mot en avance pendant que vous tapez le mot actuel. Cela réduit les erreurs naturellement.")
   } else {
-    tips.push({ icon: '✅', text: "Excellente précision ! Essayez maintenant d'augmenter votre cadence progressivement." })
+    tips.push("Excellente précision. Essayez maintenant d'augmenter votre cadence progressivement.")
   }
 
   if (wpm < 15) {
-    tips.push({ icon: '⌨️', text: "Évitez de regarder le clavier. Posez vos doigts sur les touches de base (F et J ont des repères tactiles) et mémorisez leur position." })
+    tips.push("Évitez de regarder le clavier. Posez vos doigts sur les touches de base (F et J ont des repères tactiles) et mémorisez leur position.")
   } else if (wpm < 30) {
-    tips.push({ icon: '🖐️', text: "Utilisez tous vos doigts, pas seulement l'index. Chaque doigt est responsable de certaines touches — apprenez le placement de base." })
+    tips.push("Utilisez tous vos doigts, pas seulement l'index. Chaque doigt est responsable de certaines touches — apprenez le placement de base.")
   } else if (wpm < 50) {
-    tips.push({ icon: '🔁', text: "Entraînez-vous sur des textes variés : chiffres, symboles, majuscules. Cela développe la mémoire musculaire." })
+    tips.push("Entraînez-vous sur des textes variés : chiffres, symboles, majuscules. Cela développe la mémoire musculaire.")
   } else {
-    tips.push({ icon: '🏆', text: "Pour aller encore plus loin, entraînez-vous sur des textes longs et techniques. Essayez aussi la vitesse avec des textes anglais." })
+    tips.push("Pour aller encore plus loin, entraînez-vous sur des textes longs et techniques. Essayez aussi la vitesse avec des textes anglais.")
   }
 
-  tips.push({ icon: '📅', text: "10 minutes de pratique quotidienne suffisent pour progresser d'un niveau en quelques semaines." })
+  tips.push("10 minutes de pratique quotidienne suffisent pour progresser d'un niveau en quelques semaines.")
 
   return { message, tips }
 }
@@ -105,11 +104,11 @@ function WpmHistoryBar({ exerciseId, userId, currentWpm }) {
   const reversed = [...sessions].reverse()
 
   return (
-    <div className="bg-card border border-border rounded-xl p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <TrendingUp className="w-4 h-4 text-primary" aria-hidden="true" />
-        <p className="text-sm font-bold text-foreground">Progression sur cet exercice</p>
-        <span className="ml-auto text-[10px] text-muted-foreground">{reversed.length + 1} sessions</span>
+    <div className="rounded-lg border border-border bg-card p-4">
+      <div className="mb-3 flex items-center gap-2">
+        <TrendingUp className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <p className="text-sm font-semibold text-foreground">Progression sur cet exercice</p>
+        <span className="ml-auto text-xs text-muted-foreground">{reversed.length + 1} sessions</span>
       </div>
       <BarChart
         data={[
@@ -119,7 +118,7 @@ function WpmHistoryBar({ exerciseId, userId, currentWpm }) {
         highlightLast
         ariaLabel="Historique de vos vitesses de frappe sur cet exercice, en mots par minute, la dernière barre étant la session actuelle"
       />
-      <p className="text-[10px] text-muted-foreground mt-2 text-center">Sessions précédentes → Session actuelle</p>
+      <p className="text-xs text-muted-foreground mt-2 text-center">Sessions précédentes → Session actuelle</p>
     </div>
   )
 }
@@ -131,55 +130,47 @@ function TypingResults({ result, text, typed, onRetry, exerciseId, userId }) {
   const nextLevel = LEVELS[LEVELS.findIndex((l) => l.label === level.label) + 1]
 
   return (
-    <div className="relative space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <Confetti active={wpm >= 30 && accuracy >= 85} />
-
-      {/* Badge niveau + appréciation */}
-      <div className={`${level.bg} border ${level.border} rounded-2xl p-5`}>
-        <div className="flex items-center gap-4 mb-3">
-          <span className="text-4xl animate-in zoom-in duration-500 motion-reduce:animate-none">{level.emoji}</span>
-          <div>
-            <p className={`text-xl font-extrabold ${level.color}`}>{level.label}</p>
-            <p className="text-sm text-muted-foreground">Votre niveau de frappe</p>
-          </div>
+    <div className="space-y-6">
+      {/* Niveau + appréciation */}
+      <div className="border-b border-border pb-6">
+        <p className="text-sm text-muted-foreground">Niveau de frappe</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className={`text-2xl font-medium ${level.color}`}>{level.label}</p>
+          <p className="text-sm text-muted-foreground">{wpm} mots/min · {accuracy} % de précision</p>
         </div>
-        <div className="flex items-start gap-2">
-          <MessageSquare className={`w-4 h-4 shrink-0 mt-0.5 ${level.color}`} />
-          <p className="text-sm text-foreground font-medium leading-relaxed">{message}</p>
-        </div>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-foreground">{message}</p>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-card border border-border rounded-xl p-4 text-center">
-          <div className="flex justify-center mb-2">
-            <Zap className="w-5 h-5 text-primary" />
-          </div>
-          <p className={`text-3xl font-extrabold ${level.color}`}>{wpm}</p>
-          <p className="text-xs text-muted-foreground mt-1">mots / min</p>
+      <dl className="grid grid-cols-3 divide-x divide-border border-b border-border">
+        <div className="py-4 pr-4">
+          <dt className="text-sm text-muted-foreground">Mots / min</dt>
+          <dd className={`mt-1 text-2xl font-medium tabular-nums ${level.color}`}>{wpm}</dd>
         </div>
-        <div className="bg-card border border-border rounded-xl p-4 text-center">
-          <div className="flex justify-center mb-2">
-            <Target className={`w-5 h-5 ${accuracy >= 90 ? 'text-success' : accuracy >= 70 ? 'text-warning' : 'text-destructive'}`} aria-hidden="true" />
-          </div>
-          <p className={`text-3xl font-extrabold ${accuracy >= 90 ? 'text-success' : accuracy >= 70 ? 'text-warning' : 'text-destructive'}`}>{accuracy}%</p>
-          <p className="text-xs text-muted-foreground mt-1">précision</p>
+        <div className="px-4 py-4">
+          <dt className="text-sm text-muted-foreground">Précision</dt>
+          <dd
+            className={`mt-1 text-2xl font-medium tabular-nums ${
+              accuracy >= 90 ? 'text-success' : accuracy >= 70 ? 'text-warning' : 'text-destructive'
+            }`}
+          >
+            {accuracy} %
+          </dd>
         </div>
-        <div className="bg-card border border-border rounded-xl p-4 text-center">
-          <div className="flex justify-center mb-2">
-            <Clock className="w-5 h-5 text-muted-foreground" />
-          </div>
-          <p className="text-3xl font-extrabold text-foreground">{elapsedSec}s</p>
-          <p className="text-xs text-muted-foreground mt-1">temps</p>
+        <div className="py-4 pl-4">
+          <dt className="text-sm text-muted-foreground">Temps</dt>
+          <dd className="mt-1 text-2xl font-medium tabular-nums text-foreground">{elapsedSec} s</dd>
         </div>
-      </div>
+      </dl>
 
       {/* Progression vers le niveau suivant */}
       {nextLevel && (
-        <div className="bg-card border border-border rounded-xl p-4">
-          <div className="flex justify-between text-xs font-semibold mb-2">
+        <div>
+          <div className="mb-2 flex flex-wrap justify-between gap-2 text-sm">
             <span className="text-muted-foreground">Progression vers {nextLevel.label}</span>
-            <span className="text-primary">{Math.max(0, nextLevel.min - wpm)} mots/min manquants</span>
+            <span className="tabular-nums text-muted-foreground">
+              {Math.max(0, nextLevel.min - wpm)} mots/min manquants
+            </span>
           </div>
           <ProgressBar
             value={Math.max(0, wpm - level.min)}
@@ -195,27 +186,23 @@ function TypingResults({ result, text, typed, onRetry, exerciseId, userId }) {
       )}
 
       {/* Recommandations */}
-      <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-        <div className="flex items-center gap-2 mb-1">
-          <Lightbulb className="w-4 h-4 text-warning" aria-hidden="true" />
-          <p className="text-sm font-bold text-foreground">Conseils pour progresser</p>
-        </div>
-        {tips.map((tip, i) => (
-          <div key={i} className="flex items-start gap-2.5">
-            <span className="text-base leading-none mt-0.5 shrink-0">{tip.icon}</span>
-            <p className="text-xs text-muted-foreground leading-relaxed">{tip.text}</p>
-          </div>
-        ))}
+      <div>
+        <h4 className="mb-2 text-sm font-medium text-foreground">Conseils pour progresser</h4>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+          {tips.map((tip, i) => (
+            <li key={i}>{tip}</li>
+          ))}
+        </ul>
       </div>
 
       {/* Détail de la frappe */}
-      <div className="bg-muted/30 border border-border rounded-xl p-4">
-        <p className="text-xs font-semibold text-muted-foreground mb-2">Détail caractère par caractère</p>
-        <div className="font-mono text-sm leading-loose break-words">
+      <div>
+        <p className="mb-2 text-sm font-medium text-foreground">Détail caractère par caractère</p>
+        <div className="rounded-lg border border-border bg-card p-4 font-mono text-sm leading-loose break-words">
           {text.split('').map((char, i) => {
-            if (i >= typed.length) return <span key={i} className="text-muted-foreground/40">{char}</span>
+            if (i >= typed.length) return <span key={i} className="text-muted-foreground/50">{char}</span>
             return (
-              <span key={i} className={typed[i] === char ? 'text-success' : 'bg-destructive/20 text-destructive rounded'}>
+              <span key={i} className={typed[i] === char ? 'text-success' : 'bg-destructive/15 text-destructive'}>
                 {char}
               </span>
             )
@@ -223,8 +210,8 @@ function TypingResults({ result, text, typed, onRetry, exerciseId, userId }) {
         </div>
       </div>
 
-      <Button size="lg" onClick={onRetry} className="w-full">
-        <RotateCcw className="w-4 h-4" aria-hidden="true" /> Réessayer
+      <Button size="lg" onClick={onRetry} className="w-full sm:w-auto">
+        <RotateCcw className="h-4 w-4" aria-hidden="true" /> Réessayer
       </Button>
     </div>
   )
@@ -316,7 +303,7 @@ export default function TypingExercise({ text, timeUp, onComplete, onStart, exer
     <div className="space-y-4">
       {/* Texte de référence */}
       <div
-        className="bg-muted/30 border border-border rounded-xl p-4 sm:p-5 font-mono text-sm sm:text-base leading-loose break-words select-none cursor-text"
+        className="cursor-text select-none rounded-lg border border-border bg-card p-4 font-mono text-sm leading-loose break-words sm:p-5 sm:text-base"
         onClick={() => textareaRef.current?.focus()}
       >
         {text.split('').map((char, i) => {
@@ -340,11 +327,11 @@ export default function TypingExercise({ text, timeUp, onComplete, onStart, exer
 
       {/* Progression */}
       <div>
-        <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
-          <span>{typed.length} / {text.length} caractères</span>
+        <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+          <span className="tabular-nums">{typed.length} / {text.length} caractères</span>
           {startTime
-            ? <span className="text-primary font-medium">⏱ {elapsedDisplay}s</span>
-            : <span className="text-warning">⌨️ Commencez à taper pour démarrer le chrono</span>
+            ? <span className="flex items-center gap-1.5 tabular-nums"><Clock className="h-4 w-4" aria-hidden="true" />{elapsedDisplay} s</span>
+            : <span>Commencez à taper pour démarrer le chrono.</span>
           }
         </div>
         <ProgressBar
@@ -362,7 +349,7 @@ export default function TypingExercise({ text, timeUp, onComplete, onStart, exer
         onChange={handleInput}
         disabled={finished}
         placeholder="Cliquez ici et commencez à taper le texte ci-dessus..."
-        className="w-full font-mono text-sm p-4 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none text-foreground placeholder:text-muted-foreground transition-all"
+        className="w-full resize-none rounded-lg border border-border bg-card p-4 font-mono text-sm text-foreground transition-colors placeholder:text-muted-foreground"
         rows={4}
         spellCheck={false}
         autoCorrect="off"

@@ -1,9 +1,8 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router'
-import { KeyRound, CheckCircle } from 'lucide-react'
+import { CheckCircle, KeyRound, Loader2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
-import { IconBadge } from '../../components/ui/IconBadge'
 import { FormField } from '../../components/ui/FormField'
 import { Button, buttonVariants } from '../../components/ui/Button'
 import { PasswordInput } from '../../components/ui/PasswordInput'
@@ -92,8 +91,8 @@ export default function ResetPassword() {
   if (success) {
     return (
       <div className="text-center">
-        <IconBadge icon={CheckCircle} size="lg" color="text-success" bg="bg-success/10" className="mx-auto mb-5" />
-        <h2 className="text-xl font-bold text-foreground mb-2">Mot de passe mis à jour !</h2>
+        <CheckCircle className="mx-auto mb-5 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+        <h1 className="type-h3 mb-2 text-foreground">Mot de passe mis à jour</h1>
         <p className="text-sm text-muted-foreground">Redirection automatique vers votre espace…</p>
       </div>
     )
@@ -103,9 +102,9 @@ export default function ResetPassword() {
   if (invalid) {
     return (
       <div className="text-center">
-        <IconBadge icon={KeyRound} size="lg" color="text-destructive" bg="bg-destructive/10" className="mx-auto mb-5" />
-        <h2 className="text-xl font-bold text-foreground mb-2">Lien expiré</h2>
-        <p className="text-sm text-muted-foreground mb-6">
+        <KeyRound className="mx-auto mb-5 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+        <h1 className="type-h3 mb-2 text-foreground">Lien expiré</h1>
+        <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
           Ce lien de réinitialisation est invalide ou a expiré. Veuillez en demander un nouveau.
         </p>
         <Link to="/forgot-password" className={buttonVariants()}>
@@ -119,7 +118,8 @@ export default function ResetPassword() {
   if (!ready) {
     return (
       <div className="text-center">
-        <div className="w-12 h-12 rounded-full border-4 border-primary border-t-transparent animate-spin mx-auto mb-5" />
+        <Loader2 className="mx-auto mb-5 h-6 w-6 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden="true" />
+        <h1 className="sr-only">Vérification du lien</h1>
         <p className="text-sm text-muted-foreground">Vérification du lien…</p>
       </div>
     )
@@ -129,9 +129,9 @@ export default function ResetPassword() {
   return (
     <>
       <div className="mb-8">
-        <IconBadge icon={KeyRound} className="mb-5" />
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">Nouveau mot de passe</h1>
-        <p className="text-muted-foreground mt-1.5 text-sm">
+        <KeyRound className="mb-5 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+        <h1 className="type-h1 text-foreground">Nouveau mot de passe</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Choisissez un mot de passe sécurisé d'au moins 6 caractères.
         </p>
       </div>
@@ -178,10 +178,8 @@ export default function ResetPassword() {
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className={`h-1 flex-1 rounded-full transition-all ${
-                    password.length >= i * 4
-                      ? i === 1 ? 'bg-destructive' : i === 2 ? 'bg-warning' : 'bg-success'
-                      : 'bg-muted'
+                  className={`h-1 flex-1 rounded-sm ${
+                    password.length >= i * 4 ? 'bg-foreground' : 'bg-muted'
                   }`}
                 />
               ))}
@@ -193,7 +191,7 @@ export default function ResetPassword() {
         )}
 
         {error && (
-          <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-xl">
+          <div role="alert" className="rounded-md border border-destructive px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}

@@ -11,19 +11,19 @@ const VARIANTS = {
 }
 
 /**
- * Pastille de statut sémantique (le triplet bg-X/10 + border-X/20 + text-X
- * était recopié partout avec des couleurs en dur).
+ * Pastille de statut sémantique. Texte de 14 px et rayon 6 px : le statut
+ * est porté par le libellé, jamais par la couleur seule.
  */
 export function StatusBadge({ variant = 'neutral', icon: Icon, className, children }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm font-medium whitespace-nowrap',
         VARIANTS[variant] ?? VARIANTS.neutral,
         className
       )}
     >
-      {Icon && <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+      {Icon && <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />}
       {children}
     </span>
   )

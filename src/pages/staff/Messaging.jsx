@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { MessageCircle, Search, ArrowLeft, SquarePen, Archive, ArchiveRestore, ChevronLeft, ChevronRight, Phone, Video } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -186,7 +186,7 @@ export default function Messaging() {
         description="Répondez en direct — chaque apprenant a un fil de discussion unique, partagé par toute l'équipe."
         actions={
           <Button variant="secondary" onClick={() => setNewMsgOpen(true)}>
-            <SquarePen className="w-4 h-4 text-primary" aria-hidden="true" />
+            <SquarePen className="h-4 w-4" aria-hidden="true" />
             Nouveau message
           </Button>
         }
@@ -207,7 +207,7 @@ export default function Messaging() {
           description="Dès qu'un apprenant posera une question depuis son espace, elle apparaîtra ici en temps réel. Vous pouvez aussi écrire en premier."
           action={
             <Button variant="secondary" onClick={() => setNewMsgOpen(true)}>
-              <SquarePen className="w-4 h-4 text-primary" aria-hidden="true" />
+              <SquarePen className="h-4 w-4" aria-hidden="true" />
               Écrire à un apprenant
             </Button>
           }
@@ -215,7 +215,7 @@ export default function Messaging() {
       )}
 
       {!isError && (isLoading || conversations.length > 0 || draft) && (
-        <div className="bg-card border border-border rounded-3xl overflow-hidden flex h-[min(44rem,calc(100dvh-13rem))] min-h-[24rem]">
+        <div className="flex h-[min(44rem,calc(100dvh-13rem))] min-h-[24rem] overflow-hidden border-y border-border">
 
           {/* ── Liste des conversations ── */}
           <div
@@ -224,17 +224,19 @@ export default function Messaging() {
               activeId ? 'hidden sm:flex' : 'flex'
             )}
           >
-            <div className="p-3 border-b border-border shrink-0 space-y-2.5">
+            <div className="shrink-0 space-y-3 border-b border-border p-3">
               {/* Actives / Archivées */}
-              <div className="flex gap-1 p-1 bg-muted rounded-xl" role="tablist" aria-label="Filtrer les conversations">
+              <div className="flex gap-4 border-b border-border" role="tablist" aria-label="Filtrer les conversations">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={tab === 'active'}
                   onClick={() => selectTab('active')}
                   className={cn(
-                    'flex-1 min-h-9 px-3 rounded-lg text-xs font-semibold transition-colors',
-                    tab === 'active' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+                    '-mb-px flex-1 border-b-2 pb-2 text-sm transition-colors',
+                    tab === 'active'
+                      ? 'border-foreground font-medium text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
                   )}
                 >
                   Actives{activeCount > 0 ? ` (${activeCount})` : ''}
@@ -245,8 +247,10 @@ export default function Messaging() {
                   aria-selected={tab === 'archived'}
                   onClick={() => selectTab('archived')}
                   className={cn(
-                    'flex-1 min-h-9 px-3 rounded-lg text-xs font-semibold transition-colors',
-                    tab === 'archived' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+                    '-mb-px flex-1 border-b-2 pb-2 text-sm transition-colors',
+                    tab === 'archived'
+                      ? 'border-foreground font-medium text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
                   )}
                 >
                   Archivées{archivedCount > 0 ? ` (${archivedCount})` : ''}
@@ -254,19 +258,19 @@ export default function Messaging() {
               </div>
 
               <label className="relative block">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Rechercher un apprenant…"
                   aria-label="Rechercher un apprenant"
-                  className="w-full h-11 pl-9 pr-3 bg-muted border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-colors"
+                  className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-muted-foreground"
                 />
               </label>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-border/50">
+            <div className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
               {isLoading &&
                 Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="p-3">
@@ -275,7 +279,7 @@ export default function Messaging() {
                 ))}
 
               {!isLoading && listItems.length === 0 && (
-                <p className="text-xs text-muted-foreground text-center px-4 py-8">
+                <p className="px-4 py-8 text-center text-sm text-muted-foreground">
                   {search.trim()
                     ? 'Aucun apprenant ne correspond à cette recherche.'
                     : tab === 'archived'
@@ -291,9 +295,9 @@ export default function Messaging() {
                   const previewBody =
                     conv.last_message?.body ??
                     (conv.last_message?.image_path
-                      ? '📷 Photo'
+                      ? 'Photo'
                       : conv.last_message?.audio_path
-                        ? '🎤 Note vocale'
+                        ? 'Note vocale'
                         : '')
                   const preview = conv.last_message
                     ? `${conv.last_message.sender_id === user?.id ? 'Vous : ' : ''}${previewBody}`
@@ -305,8 +309,8 @@ export default function Messaging() {
                       onClick={() => openConversation(conv.id)}
                       aria-current={isActive ? 'true' : undefined}
                       className={cn(
-                        'w-full flex items-center gap-3 px-3.5 py-3 min-h-16 text-left transition-colors',
-                        isActive ? 'bg-primary/5 border-l-2 border-primary' : 'hover:bg-muted/50 border-l-2 border-transparent'
+                        'flex min-h-16 w-full items-center gap-3 border-l-2 px-3.5 py-3 text-left transition-colors',
+                        isActive ? 'border-foreground bg-muted' : 'border-transparent hover:bg-muted/60'
                       )}
                     >
                       <span className="relative shrink-0">
@@ -321,18 +325,18 @@ export default function Messaging() {
                       </span>
                       <span className="flex-1 min-w-0">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-semibold text-foreground truncate">
+                          <span className="truncate text-sm font-medium text-foreground">
                             {conv.student_name}
                             {isOnline && <span className="sr-only"> (en ligne)</span>}
                           </span>
-                          <span className="text-[10px] text-muted-foreground shrink-0">
+                          <span className="shrink-0 text-xs text-muted-foreground">
                             {timeAgo(conv.last_message_at)}
                           </span>
                         </span>
-                        <span className="flex items-center justify-between gap-2 mt-0.5">
-                          <span className="text-xs text-muted-foreground truncate">{preview}</span>
+                        <span className="mt-0.5 flex items-center justify-between gap-2">
+                          <span className="truncate text-sm text-muted-foreground">{preview}</span>
                           {conv.unread_count > 0 && (
-                            <span className="min-w-5 h-5 px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center shrink-0">
+                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-foreground px-1.5 text-xs font-medium text-background">
                               {conv.unread_count > 9 ? '9+' : conv.unread_count}
                             </span>
                           )}
@@ -358,7 +362,7 @@ export default function Messaging() {
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
-                <span className="text-xs text-muted-foreground" aria-live="polite">
+                <span className="text-sm text-muted-foreground" aria-live="polite">
                   Page {page + 1} / {pageCount}
                 </span>
                 <button
@@ -377,19 +381,17 @@ export default function Messaging() {
           {/* ── Fil de discussion ── */}
           <div className={cn('flex-1 flex-col min-w-0 min-h-0', activeId ? 'flex' : 'hidden sm:flex')}>
             {!active ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-                <div className="w-12 h-12 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center mb-4">
-                  <MessageCircle className="w-5 h-5 text-primary" aria-hidden="true" />
-                </div>
-                <p className="text-sm font-bold text-foreground mb-1">Sélectionnez une conversation</p>
-                <p className="text-xs text-muted-foreground max-w-[16rem]">
+              <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+                <MessageCircle className="mb-3 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                <p className="text-base font-medium text-foreground">Sélectionnez une conversation</p>
+                <p className="mt-1 max-w-[18rem] text-sm leading-relaxed text-muted-foreground">
                   Choisissez un apprenant dans la liste pour lire sa question et lui répondre.
                 </p>
               </div>
             ) : (
               <div
                 key={active.id}
-                className="flex flex-col h-full min-h-0 animate-in fade-in sm:animate-none slide-in-from-right-2 sm:slide-in-from-right-0 duration-200 motion-reduce:animate-none"
+                className="flex h-full min-h-0 flex-col"
               >
                 {/* En-tête du fil */}
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-border shrink-0">
@@ -402,9 +404,9 @@ export default function Messaging() {
                     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
                   <Avatar name={active.student_name} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-foreground truncate">{active.student_name}</p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{active.student_name}</p>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                       {active.online ? (
                         <>
                           <span className="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true" />
@@ -426,7 +428,7 @@ export default function Messaging() {
                     disabled={activeCall.status !== 'idle' || !active.online}
                     aria-label={`Appel audio avec ${active.student_name}`}
                     title={active.online ? 'Appel audio' : 'Apprenante hors ligne'}
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
                   >
                     <Phone className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -436,7 +438,7 @@ export default function Messaging() {
                     disabled={activeCall.status !== 'idle' || !active.online}
                     aria-label={`Appel vidéo avec ${active.student_name}`}
                     title={active.online ? 'Appel vidéo' : 'Apprenante hors ligne'}
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
                   >
                     <Video className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -496,24 +498,24 @@ export default function Messaging() {
         title="Nouveau message"
         description="Choisissez l'apprenant à qui écrire — son fil de discussion s'ouvrira."
       >
-        <label className="relative block mb-3">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+        <label className="relative mb-3 block">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             type="search"
             value={studentSearch}
             onChange={(e) => setStudentSearch(e.target.value)}
             placeholder="Rechercher un apprenant…"
             aria-label="Rechercher un apprenant"
-            className="w-full h-11 pl-9 pr-3 bg-muted border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-colors"
+            className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-muted-foreground"
           />
         </label>
 
-        <div className="max-h-72 overflow-y-auto space-y-0.5 -mx-1 px-1">
+        <div className="-mx-1 max-h-72 space-y-1 overflow-y-auto px-1">
           {loadingStudents &&
-            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12 mb-1" />)}
+            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="mb-1 h-12" />)}
 
           {!loadingStudents && filteredStudents.length === 0 && (
-            <p className="text-xs text-muted-foreground text-center py-6">
+            <p className="py-6 text-center text-sm text-muted-foreground">
               Aucun apprenant trouvé.
             </p>
           )}
@@ -525,7 +527,7 @@ export default function Messaging() {
                 type="button"
                 onClick={() => startWith(student)}
                 disabled={startConversation.isPending}
-                className="w-full flex items-center gap-3 px-3 py-2 min-h-12 rounded-xl hover:bg-muted text-left transition-colors disabled:opacity-50"
+                className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted disabled:opacity-50"
               >
                 <span className="relative shrink-0">
                   <Avatar name={student.name} />

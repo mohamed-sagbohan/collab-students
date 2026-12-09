@@ -26,7 +26,7 @@ export function Breadcrumb({ items = [], className }) {
                   {item.label}
                 </span>
               ) : (
-                <Link to={item.to} className="text-muted-foreground hover:text-foreground transition-colors truncate">
+                <Link to={item.to} className="inline-flex min-h-11 items-center text-muted-foreground transition-colors hover:text-foreground">
                   {item.label}
                 </Link>
               )}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useId } from 'react'
 import { useNavigate } from 'react-router'
-import { GraduationCap, BookOpen, Zap, Award, ArrowRight, X } from 'lucide-react'
+import { GraduationCap, BookOpen, Award, Check, ArrowRight, X } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { Dialog } from './ui/Dialog'
 import { Button } from './ui/Button'
@@ -10,32 +10,31 @@ const LS_KEY = 'learnit_onboarded'
 const STEPS = [
   {
     icon: GraduationCap,
-    color: 'text-primary',
-    bg: 'bg-primary/10',
-    border: 'border-primary/20',
-    title: 'Bienvenue sur LearnIT !',
-    desc: 'Votre plateforme d\'initiation à l\'informatique. Apprenez à votre rythme, à partir de zéro.',
+    title: 'Bienvenue sur LearnIT',
+    desc: 'Une plateforme d’initiation à l’informatique. Vous avancez à votre rythme, en partant de zéro.',
     cta: 'Continuer',
   },
   {
     icon: BookOpen,
-    color: 'text-info',
-    bg: 'bg-info/10',
-    border: 'border-info/20',
     title: 'Des cours progressifs',
-    desc: 'Chaque cours est découpé en leçons courtes et des exercices pratiques pour valider vos acquis en temps réel.',
-    features: ['Leçons illustrées étape par étape', 'Exercices QCM et dactylographie', 'Progression enregistrée automatiquement'],
+    desc: 'Chaque cours est découpé en leçons courtes, suivies d’exercices pour vérifier ce que vous avez retenu.',
+    features: [
+      'Leçons illustrées, étape par étape',
+      'Exercices à choix multiple et dactylographie',
+      'Progression enregistrée automatiquement',
+    ],
     cta: 'Continuer',
   },
   {
     icon: Award,
-    color: 'text-warning',
-    bg: 'bg-warning/10',
-    border: 'border-warning/20',
-    title: 'Gagnez des badges',
-    desc: 'Chaque accomplissement vous rapporte un badge et à la fin d\'un cours, un certificat téléchargeable.',
-    features: ['8 badges à débloquer', 'Certificat PDF à la fin de chaque cours', 'Suivez votre progression sur le tableau de bord'],
-    cta: 'Commencer l\'aventure !',
+    title: 'Badges et certificats',
+    desc: 'Votre progression est visible dans votre tableau de bord, et chaque cours terminé donne droit à un certificat.',
+    features: [
+      'Des badges au fil de la progression',
+      'Un certificat à la fin de chaque cours',
+      'Un historique consultable à tout moment',
+    ],
+    cta: 'Commencer',
   },
 ]
 
@@ -69,62 +68,59 @@ export default function OnboardingModal() {
 
   return (
     <Dialog open={visible} onClose={dismiss} labelledBy={titleId} className="max-w-md">
-      <div key={step} className="animate-in fade-in duration-200">
-        {/* Fermer */}
+      <div key={step} className="enter-fade">
         <button
+          type="button"
           onClick={dismiss}
           aria-label="Fermer"
-          className="absolute top-2 right-2 w-11 h-11 flex items-center justify-center rounded-full hover:bg-muted transition-colors text-muted-foreground"
+          className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          <X className="w-4 h-4" aria-hidden="true" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        {/* Icône */}
-        <div className={`w-16 h-16 ${s.bg} border ${s.border} rounded-2xl flex items-center justify-center mx-auto mb-5`}>
-          <Icon className={`w-7 h-7 ${s.color}`} aria-hidden="true" />
-        </div>
+        <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-md border border-border bg-muted">
+          <Icon className="h-5 w-5 text-foreground" aria-hidden="true" />
+        </span>
 
-        {/* Contenu */}
-        <h2 id={titleId} className="text-xl font-extrabold text-foreground text-center mb-3">{s.title}</h2>
-        <p className="text-sm text-muted-foreground text-center leading-relaxed mb-5">{s.desc}</p>
+        <h2 id={titleId} className="type-h3 text-foreground">
+          {s.title}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
 
         {s.features && (
-          <ul className="space-y-2 mb-6">
+          <ul className="mt-5 space-y-2.5">
             {s.features.map((f) => (
-              <li key={f} className="flex items-center gap-2.5 text-sm text-foreground">
-                <div className={`w-5 h-5 rounded-full ${s.bg} border ${s.border} flex items-center justify-center shrink-0`}>
-                  <Zap className={`w-2.5 h-2.5 ${s.color}`} aria-hidden="true" />
-                </div>
+              <li key={f} className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                 {f}
               </li>
             ))}
           </ul>
         )}
 
-        {/* Indicateurs d'étapes */}
-        <div className="flex items-center justify-center mb-3">
+        <div className="mt-6 flex items-center gap-1">
           {STEPS.map((_, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => setStep(i)}
               aria-label={`Étape ${i + 1} sur ${STEPS.length}`}
               aria-current={i === step ? 'step' : undefined}
-              className="w-11 h-11 flex items-center justify-center rounded-full group"
+              className="group flex h-11 min-w-11 items-center justify-center rounded-md"
             >
               <span
                 aria-hidden="true"
-                className={`rounded-full transition-all ${
-                  i === step ? 'w-5 h-2 bg-primary' : 'w-2 h-2 bg-muted group-hover:bg-muted-foreground/40'
+                className={`h-1.5 rounded-full transition-all ${
+                  i === step ? 'w-6 bg-primary' : 'w-1.5 bg-border group-hover:bg-muted-foreground/50'
                 }`}
               />
             </button>
           ))}
         </div>
 
-        {/* CTA */}
-        <Button size="lg" onClick={isLast ? finish : () => setStep((s) => s + 1)} className="w-full font-bold">
+        <Button size="lg" onClick={isLast ? finish : () => setStep((s) => s + 1)} className="mt-2 w-full">
           {s.cta}
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
     </Dialog>

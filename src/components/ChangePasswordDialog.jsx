@@ -136,10 +136,8 @@ export default function ChangePasswordDialog({ open, onClose }) {
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className={`h-1 flex-1 rounded-full transition-all ${
-                    next.length >= i * 4
-                      ? i === 1 ? 'bg-destructive' : i === 2 ? 'bg-warning' : 'bg-success'
-                      : 'bg-muted'
+                  className={`h-1 flex-1 rounded-sm ${
+                    next.length >= i * 4 ? 'bg-foreground' : 'bg-muted'
                   }`}
                 />
               ))}
@@ -151,7 +149,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
         )}
 
         {error && (
-          <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-xl">
+          <div role="alert" className="rounded-md border border-destructive px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}

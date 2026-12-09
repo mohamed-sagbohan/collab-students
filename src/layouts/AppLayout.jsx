@@ -17,8 +17,8 @@ export default function AppLayout() {
         <SkipLink />
         <Navbar />
         {/* pb-24 : laisse la place à la bottom nav mobile */}
-        <main id="main-content" tabIndex={-1} className="max-w-6xl mx-auto px-6 py-8 pb-24 lg:pb-8 focus:outline-none">
-          <div key={location.pathname} className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 pb-28 focus:outline-none sm:px-6 sm:py-10 lg:pb-10">
+          <div key={location.pathname} className="enter-fade">
             <Outlet />
           </div>
         </main>

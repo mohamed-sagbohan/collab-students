@@ -6,7 +6,7 @@ import { buttonVariants } from '../ui/Button'
 const KEY = 'learnit_guide_nudge_seen'
 
 /**
- * Coach-mark de première visite : petite carte animée en bas à droite de
+ * Rappel de première visite : petite note sobre en bas à droite de
  * l'accueil qui oriente les nouveaux visiteurs vers le guide d'utilisation.
  * Ne s'affiche qu'une seule fois (localStorage), se ferme d'un clic, et
  * disparaît définitivement une fois le guide ouvert.
@@ -22,7 +22,6 @@ export default function GuideNudge() {
       seen = true // stockage indisponible (navigation privée stricte) : ne pas insister
     }
     if (seen) return
-    // Laisse le hero s'installer avant d'attirer l'attention.
     const t = setTimeout(() => setVisible(true), 1800)
     return () => clearTimeout(t)
   }, [])
@@ -39,30 +38,23 @@ export default function GuideNudge() {
   if (!visible) return null
 
   return (
-    <aside
-      aria-label="Découvrir le guide d'utilisation"
-      className="fixed bottom-4 right-4 z-50 max-w-[19rem] animate-in fade-in slide-in-from-bottom-4 duration-500"
-    >
-      <div className="relative bg-card/95 backdrop-blur-xl border border-border rounded-3xl shadow-card-hover p-4 pr-9">
+    <aside aria-label="Découvrir le guide d'utilisation" className="fixed bottom-4 right-4 z-50 max-w-[19rem]">
+      <div className="relative rounded-lg border border-border bg-card p-4 pr-12 shadow-card">
         <button
           type="button"
           onClick={dismiss}
           aria-label="Fermer"
-          className="absolute top-2.5 right-2.5 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          className="absolute right-2.5 top-2.5 inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          <X className="w-4 h-4" aria-hidden="true" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
         <div className="flex items-start gap-3">
-          <div className="relative shrink-0 mt-0.5">
-            {/* Halo pulsé + icône qui flotte doucement */}
-            <span aria-hidden="true" className="absolute inset-0 rounded-2xl bg-primary/30 blur-md animate-pulse" />
-            <div className="relative w-11 h-11 rounded-2xl panel-brand flex items-center justify-center nudge-bob">
-              <BookOpen className="w-5 h-5 text-primary-foreground" aria-hidden="true" />
-            </div>
-          </div>
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+            <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          </span>
           <div className="min-w-0">
-            <p className="font-display font-bold text-foreground text-sm">Première fois ici ?</p>
-            <p className="text-xs text-muted-foreground leading-relaxed mt-0.5 mb-3">
+            <p className="text-sm font-semibold text-foreground">Première fois ici ?</p>
+            <p className="mb-3 mt-0.5 text-sm leading-relaxed text-muted-foreground">
               Laissez-vous guider pas à pas, de l'inscription à votre premier certificat.
             </p>
             <Link to="/guide" onClick={dismiss} className={buttonVariants({ size: 'sm' })}>

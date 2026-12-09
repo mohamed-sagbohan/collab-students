@@ -1,9 +1,7 @@
-﻿import { useState, useId } from 'react'
+import { useState, useId } from 'react'
 import { useNavigate, Link } from 'react-router'
-import { LogIn } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useCaptcha } from '../../components/Turnstile'
-import { IconBadge } from '../../components/ui/IconBadge'
 import { FormField } from '../../components/ui/FormField'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -47,9 +45,10 @@ export default function Login() {
   return (
     <>
       <div className="mb-8">
-        <IconBadge icon={LogIn} className="mb-5" />
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">Bon retour !</h1>
-        <p className="text-muted-foreground mt-1.5 text-sm">Connectez-vous pour reprendre votre progression.</p>
+        <h1 className="type-h1 text-foreground">Bon retour</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Connectez-vous pour reprendre votre progression.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -71,7 +70,7 @@ export default function Login() {
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label htmlFor={passwordId} className="block text-sm font-medium text-foreground">Mot de passe</label>
-            <Link to="/forgot-password" className="text-xs text-primary hover:underline font-medium">
+            <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
               Mot de passe oublié ?
             </Link>
           </div>
@@ -86,7 +85,7 @@ export default function Login() {
         </div>
 
         {error && (
-          <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-xl">
+          <div role="alert" className="rounded-md border border-destructive px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}
@@ -100,7 +99,7 @@ export default function Login() {
 
       <p className="mt-6 text-sm text-center text-muted-foreground">
         Pas encore de compte ?{' '}
-        <Link to="/register" className="text-primary font-semibold hover:underline">
+        <Link to="/register" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
           S'inscrire gratuitement
         </Link>
       </p>

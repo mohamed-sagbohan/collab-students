@@ -8,8 +8,8 @@ import ChangePasswordDialog from './ChangePasswordDialog'
 
 /**
  * Barre de navigation basse pour mobile (espace apprenant uniquement).
- * Recherche et Profil ouvrent des overlays : il n'existe pas de routes
- * dédiées, et le routing ne doit pas changer.
+ * Fixée au bord bas, filet supérieur, fond opaque : elle ne flotte pas
+ * au-dessus du contenu et ne se superpose jamais à un bouton.
  */
 export default function BottomNav() {
   const [searchOpen, setSearchOpen] = useState(false)
@@ -17,24 +17,23 @@ export default function BottomNav() {
   const [pwOpen, setPwOpen] = useState(false)
 
   const actionClass =
-    'flex flex-col items-center justify-center gap-1 flex-1 min-h-11 min-w-11 py-1.5 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors'
+    'flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
 
   return (
     <>
-      {/* Dock flottant façon UI kit : pilule détachée du bord */}
       <nav
-        aria-label="Navigation principale"
-        className="fixed bottom-3 inset-x-3 z-40 lg:hidden mb-[env(safe-area-inset-bottom)]"
+        aria-label="Navigation mobile"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className="flex items-stretch h-16 max-w-md mx-auto px-3 py-1.5 rounded-full border border-border/70 bg-card/90 backdrop-blur-xl shadow-card-hover">
+        <div className="mx-auto flex h-16 max-w-md items-stretch px-2">
           <NavItem to="/dashboard" icon={LayoutDashboard} label="Accueil" variant="bottom" />
           <NavItem to="/cours" icon={BookOpen} label="Cours" variant="bottom" />
           <button type="button" onClick={() => setSearchOpen(true)} className={actionClass}>
-            <Search className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Recherche</span>
           </button>
           <button type="button" onClick={() => setProfileOpen(true)} className={actionClass}>
-            <User className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <User className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Profil</span>
           </button>
         </div>
@@ -43,7 +42,7 @@ export default function BottomNav() {
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
 
       <Dialog open={profileOpen} onClose={() => setProfileOpen(false)} title="Profil" className="max-w-xs pb-2">
-        <div className="-mx-6 sm:-mx-8 border-t border-border">
+        <div className="-mx-6 border-t border-border sm:-mx-8">
           <ProfileMenu
             onClose={() => setProfileOpen(false)}
             onChangePassword={() => setPwOpen(true)}

@@ -22,14 +22,14 @@ export default function RouteErrorPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md text-center animate-in fade-in duration-300">
-        <div className="mx-auto w-14 h-14 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center">
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg border border-border bg-muted">
           {notFound
-            ? <Compass className="w-7 h-7 text-primary" aria-hidden="true" />
-            : <RefreshCw className="w-7 h-7 text-primary" aria-hidden="true" />}
+            ? <Compass className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
+            : <RefreshCw className="h-7 w-7 text-muted-foreground" aria-hidden="true" />}
         </div>
 
-        <h1 className="mt-5 text-xl font-bold text-foreground">
+        <h1 className="mt-5 text-xl font-semibold text-foreground">
           {notFound ? 'Page introuvable' : 'Une erreur est survenue'}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -55,10 +55,10 @@ export default function RouteErrorPage() {
 
         {!notFound && !!error?.message && (
           <details className="mt-8 text-left">
-            <summary className="text-xs text-muted-foreground cursor-pointer select-none">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground select-none">
               Détails techniques (pour le support)
             </summary>
-            <pre className="mt-2 p-3 bg-muted rounded-xl text-xs text-muted-foreground overflow-x-auto whitespace-pre-wrap break-words">
+            <pre className="mt-2 p-3 bg-muted rounded-lg text-xs text-muted-foreground overflow-x-auto whitespace-pre-wrap break-words">
               {String(error.message)}
             </pre>
           </details>

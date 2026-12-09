@@ -1,15 +1,15 @@
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, CheckCircle, TrendingUp, ArrowRight, Flame, Zap, PlayCircle, AlertCircle } from 'lucide-react'
+import { BookOpen, CheckCircle, ArrowRight, Flame, PlayCircle, AlertCircle, RefreshCw } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
 import { buttonVariants } from '../../components/ui/Button'
-import { StatCard } from '../../components/ui/StatCard'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { BarChart } from '../../components/ui/BarChart'
 import BadgeGrid from '../../components/BadgeGrid'
 import OnboardingModal from '../../components/OnboardingModal'
+import { cn } from '../../lib/utils'
 
 function calcStreak(results) {
   if (!results?.length) return 0
@@ -32,10 +32,11 @@ export default function StudentDashboard() {
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir'
+  const firstName = profile?.name?.trim().split(/\s+/)[0]
 
   // Dénominateur = TOUTES les leçons visibles (cours publiés, via RLS),
   // pas seulement celles déjà marquées : le taux reflète le vrai parcours.
-  const { data: stats, isLoading, isError } = useQuery({
+  const { data: stats, isLoading, isError, refetch } = useQuery({
     queryKey: ['progress-stats', user?.id],
     queryFn: async () => {
       const [lessonsRes, progressRes] = await Promise.all([
@@ -124,160 +125,187 @@ export default function StudentDashboard() {
   })
 
   const streak = calcStreak(activityData)
-  const pct = stats?.totalLessons ? Math.round((stats.completed / stats.totalLessons) * 100) : 0
+  const total = stats?.totalLessons ?? 0
+  const completed = stats?.completed ?? 0
+  const pct = total ? Math.round((completed / total) * 100) : 0
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="mx-auto max-w-4xl">
       <OnboardingModal />
 
-      {/* Bannière */}
-      <div className="relative rounded-3xl overflow-hidden bg-card bg-aurora border border-border p-6 sm:p-8 mb-6 sm:mb-8 shadow-card">
-        <div className="absolute inset-0 bg-grid pointer-events-none" aria-hidden="true" />
-        <div className="absolute -top-10 -right-10 w-48 h-48 bg-primary/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative">
-          <div className="flex items-center gap-2 flex-wrap mb-3">
-            {streak > 0 ? (
-              <div className="inline-flex items-center gap-1.5 bg-primary/10 border border-primary/20 text-primary text-xs font-semibold px-2.5 py-1 rounded-full">
-                <Flame className="w-3 h-3" />
-                {streak} jour{streak > 1 ? 's' : ''} de suite
-              </div>
-            ) : (
-              <div className="inline-flex items-center bg-muted text-muted-foreground text-xs font-semibold px-2.5 py-1 rounded-full">
-                {greeting}
-              </div>
-            )}
+      {/* ── En-tête ───────────────────────────────────────────── */}
+      <header className="border-b border-border pb-8">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">Tableau de bord</p>
+            <h1 className="type-h1 mt-2">
+              {greeting}{firstName ? `, ${firstName}` : ''}.
+            </h1>
+            <p className="mt-2 max-w-lg text-base leading-relaxed text-muted-foreground">
+              Reprenez votre parcours, consultez votre progression et choisissez la prochaine leçon.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
             {streak > 0 && (
-              <div className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                {greeting}
-              </div>
+              <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground">
+                <Flame className="h-4 w-4 text-primary" aria-hidden="true" />
+                {streak} jour{streak > 1 ? 's' : ''} d’affilée
+              </span>
             )}
+            <Link to="/cours" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+              Voir le catalogue
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground mb-2">{profile?.name} 👋</h1>
-          <p className="text-muted-foreground text-sm mb-5 max-w-sm">Continuez votre apprentissage là où vous vous êtes arrêté.</p>
-          <Link to="/cours" className={buttonVariants()}>
-            Voir le catalogue <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
-
-          {/* Progression globale intégrée au héros */}
-          {stats?.totalLessons > 0 && stats?.completed > 0 && (
-            <div className="mt-6 max-w-md">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold text-foreground">Progression globale</p>
-                <p className="text-xs text-primary font-bold">{stats.completed}/{stats.totalLessons} leçons · {pct}%</p>
-              </div>
-              <ProgressBar value={stats.completed} max={stats.totalLessons} size="lg" sheen label="Progression globale du parcours" />
-            </div>
-          )}
         </div>
-      </div>
+      </header>
 
-      {/* Erreur de chargement */}
       {isError && (
-        <div role="alert" className="flex items-center gap-2.5 bg-destructive/10 border border-destructive/20 text-destructive text-sm px-5 py-4 rounded-xl mb-5 sm:mb-6">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          Impossible de charger vos statistiques. Vérifiez votre connexion puis rechargez la page.
+        <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">Impossible de charger vos statistiques. Vérifiez votre connexion.</span>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'text-foreground')}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Réessayer
+          </button>
         </div>
       )}
 
-      {/* Reprise rapide : directement la prochaine leçon à faire */}
+      {/* ── Reprendre ─────────────────────────────────────────── */}
       {resume && (
-        <Link
-          to={
-            resume.nextLesson
-              ? `/cours/${resume.courseId}/lecons/${resume.nextLesson.id}`
-              : '/cours'
-          }
-          className="flex items-center gap-4 bg-card border border-border rounded-3xl p-4 sm:p-5 mb-5 sm:mb-6 shadow-card hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0 group"
-        >
-          <div className="w-11 h-11 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center shrink-0">
-            <PlayCircle className="w-5 h-5 text-primary" aria-hidden="true" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground mb-0.5">
-              {resume.nextLesson ? 'Continuer là où vous en étiez' : 'Cours terminé, bravo !'}
-            </p>
-            <p className="font-bold text-foreground text-sm truncate">{resume.courseTitle}</p>
-            <p className="text-xs text-muted-foreground truncate mt-0.5">
-              {resume.nextLesson
-                ? `Prochaine leçon : ${resume.nextLesson.title}`
-                : 'Choisissez votre prochain cours dans le catalogue.'}
-            </p>
-          </div>
-          <ArrowRight className="w-4 h-4 text-muted-foreground opacity-60 group-hover:opacity-100 group-hover:text-primary transition-all shrink-0" aria-hidden="true" />
-        </Link>
+        <section aria-labelledby="reprise" className="mt-8">
+          <h2 id="reprise" className="text-sm font-medium text-muted-foreground">
+            Reprendre
+          </h2>
+          <Link
+            to={
+              resume.nextLesson
+                ? `/cours/${resume.courseId}/lecons/${resume.nextLesson.id}`
+                : '/cours'
+            }
+            className="group mt-3 flex items-center gap-4 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/40"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+              <PlayCircle className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-muted-foreground">
+                {resume.nextLesson ? 'Continuer là où vous en étiez' : 'Cours terminé'}
+              </span>
+              <span className="mt-1 block truncate text-base font-medium text-foreground">
+                {resume.courseTitle}
+              </span>
+              <span className="mt-1 block truncate text-sm text-muted-foreground">
+                {resume.nextLesson
+                  ? `Prochaine leçon : ${resume.nextLesson.title}`
+                  : 'Choisissez votre prochain cours dans le catalogue.'}
+              </span>
+            </span>
+            <ArrowRight
+              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+        </section>
       )}
 
-      {/* Statistiques */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-5 sm:mb-6">
-        {isLoading ? (
-          Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20 sm:h-24" />)
-        ) : (
-          <>
-            <StatCard icon={BookOpen} label="Leçons au programme" value={stats?.totalLessons ?? 0} />
-            <StatCard
-              icon={CheckCircle}
-              label="Leçons complétées"
-              value={stats?.completed ?? 0}
-              color="text-success"
-              bg="bg-success/10"
-              border="border-success/20"
-              delay={60}
-            />
-            <StatCard
-              icon={TrendingUp}
-              label="Progression"
-              value={`${pct}%`}
-              color="text-warning"
-              bg="bg-warning/10"
-              border="border-warning/20"
-              delay={120}
-            />
-          </>
-        )}
-      </div>
+      {/* ── Progression ───────────────────────────────────────── */}
+      <section aria-labelledby="progression" className="mt-8">
+        <h2 id="progression" className="text-sm font-medium text-muted-foreground">
+          Progression
+        </h2>
 
-      {/* Graphique WPM */}
+        {isLoading ? (
+          <Skeleton className="mt-3 h-40 w-full" />
+        ) : (
+          <div className="mt-3 rounded-lg border border-border bg-card">
+            <dl className="grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="flex items-baseline justify-between gap-4 px-4 py-4 sm:block sm:px-6 sm:py-5">
+                <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Leçons au programme</span>
+                </dt>
+                <dd className="text-2xl font-semibold tabular-nums sm:mt-2">{total}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 px-4 py-4 sm:block sm:px-6 sm:py-5">
+                <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Terminées</span>
+                </dt>
+                <dd className="text-2xl font-semibold tabular-nums text-success sm:mt-2">{completed}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 px-4 py-4 sm:block sm:px-6 sm:py-5">
+                <dt className="text-sm text-muted-foreground">Progression</dt>
+                <dd className="text-2xl font-semibold tabular-nums sm:mt-2">{pct}%</dd>
+              </div>
+            </dl>
+
+            <div className="border-t border-border px-4 py-4 sm:px-6">
+              <div className="flex items-baseline justify-between gap-4">
+                <p className="text-sm text-foreground">Parcours global</p>
+                <p className="text-sm tabular-nums text-muted-foreground">
+                  {completed} sur {total} leçon{total > 1 ? 's' : ''}
+                </p>
+              </div>
+              <ProgressBar
+                className="mt-2"
+                value={completed}
+                max={total || 1}
+                label="Progression globale du parcours"
+              />
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* ── Première leçon ────────────────────────────────────── */}
+      {!isLoading && !isError && completed === 0 && (
+        <section aria-labelledby="premiere-lecon" className="mt-8 rounded-lg border border-dashed border-border bg-card p-6 sm:p-8">
+          <h2 id="premiere-lecon" className="type-h2">
+            Votre première leçon
+          </h2>
+          <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
+            Le catalogue commence par les gestes de base : allumer un ordinateur, utiliser la
+            souris, retrouver un fichier. Choisissez un cours pour démarrer.
+          </p>
+          <Link to="/cours" className={cn(buttonVariants({ size: 'md' }), 'mt-5')}>
+            Explorer les cours
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </section>
+      )}
+
+      {/* ── Dactylographie ────────────────────────────────────── */}
       {wpmHistory?.length > 0 && (
-        <div className="bg-card rounded-3xl border border-border shadow-card p-4 sm:p-6 mb-5 sm:mb-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Zap className="w-4 h-4 text-primary" aria-hidden="true" />
-            <p className="font-semibold text-foreground text-sm">Progression en dactylographie</p>
-            <span className="ml-auto text-xs text-muted-foreground">
+        <section aria-labelledby="dactylographie" className="mt-8 rounded-lg border border-border bg-card p-4 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="dactylographie" className="type-h3">
+              Vitesse de frappe
+            </h2>
+            <p className="text-sm text-muted-foreground">
               {wpmHistory.length} session{wpmHistory.length > 1 ? 's' : ''}
-            </span>
+            </p>
           </div>
           <BarChart
             data={wpmHistory.map((s) => ({ label: '', values: [s.wpm] }))}
             highlightLast
             ariaLabel="Progression en dactylographie, en mots par minute, de la plus ancienne à la plus récente session"
           />
-          <p className="text-[10px] text-muted-foreground mt-2 text-center">
-            Ancienne → Récente · mots/min
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            De la plus ancienne à la plus récente · mots par minute
           </p>
-        </div>
+        </section>
       )}
 
-      {stats?.completed === 0 && !isLoading && (
-        <div className="bg-card rounded-3xl border border-dashed border-border p-8 sm:p-12 text-center mb-6 sm:mb-8">
-          <div className="relative w-fit mx-auto mb-5">
-            <div aria-hidden="true" className="absolute inset-0 rounded-2xl bg-primary/20 blur-xl" />
-            <div className="relative w-16 h-16 bg-gradient-to-br from-primary/15 to-primary/5 border border-primary/20 rounded-2xl flex items-center justify-center">
-              <BookOpen className="w-7 h-7 text-primary" />
-            </div>
-          </div>
-          <h2 className="text-lg font-bold text-foreground mb-2">Commencez votre première leçon</h2>
-          <p className="text-sm text-muted-foreground mb-6 max-w-xs mx-auto">Explorez le catalogue et choisissez le cours qui vous correspond.</p>
-          <Link to="/cours" className={buttonVariants()}>
-            Explorer les cours <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
-        </div>
-      )}
-
-      {/* Badges */}
-      <div className="bg-card rounded-3xl border border-border shadow-card p-4 sm:p-6">
+      {/* ── Badges ────────────────────────────────────────────── */}
+      <section className="mt-10 border-t border-border pt-8">
         <BadgeGrid />
-      </div>
-
+      </section>
     </div>
   )
 }

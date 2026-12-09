@@ -3,8 +3,7 @@ import { useId } from 'react'
 /**
  * Associe correctement un <label> à son champ via htmlFor/id (indispensable
  * pour les lecteurs d'écran) et affiche l'erreur avec role="alert" pour
- * qu'elle soit annoncée dès son apparition. Le champ est fourni via une
- * render prop pour rester libre sur le type d'input (text, textarea...).
+ * qu'elle soit annoncée dès son apparition.
  *
  * <FormField label="Email" error={error}>
  *   {(id) => <input id={id} type="email" ... />}
@@ -19,7 +18,7 @@ export function FormField({ label, error, hint, required, className, children })
     <div className={className}>
       <label htmlFor={id} className="block text-sm font-medium text-foreground mb-1.5">
         {label}
-        {required && <span className="text-destructive"> *</span>}
+        {required && <span className="text-destructive" aria-hidden="true"> *</span>}
       </label>
 
       {children(id, {
@@ -28,10 +27,10 @@ export function FormField({ label, error, hint, required, className, children })
       })}
 
       {hint && !error && (
-        <p id={hintId} className="text-xs text-muted-foreground mt-1.5">{hint}</p>
+        <p id={hintId} className="text-sm text-muted-foreground mt-1.5">{hint}</p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-destructive mt-1.5">{error}</p>
+        <p id={errorId} role="alert" className="text-sm text-destructive mt-1.5">{error}</p>
       )}
     </div>
   )

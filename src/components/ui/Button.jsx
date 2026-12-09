@@ -3,33 +3,35 @@ import { cva } from 'class-variance-authority'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+/**
+ * Bouton — une seule hauteur de cible (44 px minimum), rayon 8 px,
+ * aucune ombre ni dégradé. Le libellé reste lisible en 14 px / 500.
+ */
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap active:scale-[0.98] motion-reduce:active:scale-100',
+  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap',
   {
     variants: {
       variant: {
-        primary:
-          'btn-glossy text-primary-foreground hover:-translate-y-px motion-reduce:hover:translate-y-0',
-        secondary: 'bg-card border border-border text-foreground hover:border-primary/40 hover:bg-muted transition-colors shadow-card',
+        primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        secondary:
+          'bg-card border border-border text-foreground hover:bg-muted',
         ghost: 'text-muted-foreground hover:text-foreground hover:bg-muted',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-        outline: 'border border-border text-foreground bg-transparent hover:bg-muted',
+        destructive:
+          'bg-destructive text-destructive-foreground hover:opacity-90',
+        outline:
+          'border border-border text-foreground bg-transparent hover:bg-muted',
       },
       size: {
-        sm: 'h-8 px-3.5 text-xs',
-        md: 'h-10 px-5 text-sm',
-        lg: 'h-12 px-7 text-sm',
-        icon: 'h-9 w-9 p-0 shrink-0',
+        sm: 'h-11 px-4 text-sm',
+        md: 'h-11 px-5 text-sm',
+        lg: 'h-12 px-7 text-base',
+        icon: 'h-11 w-11 p-0 shrink-0',
       },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   }
 )
 
-/**
- * Bouton d'appli — variantes/tailles via CVA, état de chargement intégré
- * (désactive le bouton et annonce aria-busy sans changer sa taille).
- */
 export const Button = forwardRef(function Button(
   { className, variant, size, loading = false, disabled, children, ...props },
   ref

@@ -2,25 +2,29 @@ import { createContext, useContext, useState, useEffect } from 'react'
 
 const ThemeContext = createContext(null)
 
+const THEME_COLOR = {
+  light: '#f6f3ee',
+  dark: '#14120f',
+}
+
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') ?? 'system')
+  // Mode clair par défaut. Les anciennes valeurs « system » enregistrées
+  // par la version précédente sont ramenées au clair : le thème n'est
+  // plus choisi par le système d'exploitation.
+  const [theme, setTheme] = useState(() =>
+    localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
+  )
 
   useEffect(() => {
     const root = document.documentElement
+    const dark = theme === 'dark'
 
-    const apply = (dark) => root.classList.toggle('dark', dark)
-
+    root.classList.toggle('dark', dark)
     localStorage.setItem('theme', theme)
 
-    if (theme === 'dark') { apply(true); return }
-    if (theme === 'light') { apply(false); return }
-
-    // system
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    apply(mq.matches)
-    const handler = (e) => apply(e.matches)
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', THEME_COLOR[theme] ?? THEME_COLOR.light)
   }, [theme])
 
   return (

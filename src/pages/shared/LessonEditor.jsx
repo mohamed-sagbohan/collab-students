@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useId } from 'react'
+import { useState, useEffect, useRef, useId } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import { Save, Eye, Code2, Video, Bold, Italic, List, ListOrdered, Heading2, Heading3, Link2, Quote, Info } from 'lucide-react'
@@ -9,16 +9,12 @@ import { Skeleton } from '../../components/Skeleton'
 import { Button } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import { Breadcrumb } from '../../components/ui/Breadcrumb'
+import { inputClasses } from '../../components/ui/Input'
+import { cn } from '../../lib/utils'
 
 function extractVideoId(url) {
   const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/)
   return m?.[1] ?? null
-}
-
-function insertLink(taRef, setContent) {
-  const url = window.prompt('URL du lien :', 'https://')
-  if (!url?.trim()) return
-  insertWrap(taRef, setContent, `<a href="${url.trim()}" target="_blank" rel="noopener noreferrer">`, '</a>')
 }
 
 function insertWrap(taRef, setContent, before, after = '') {
@@ -33,6 +29,12 @@ function insertWrap(taRef, setContent, before, after = '') {
     ta.focus()
     ta.setSelectionRange(s + before.length, s + before.length + selected.length)
   }, 0)
+}
+
+function insertLink(taRef, setContent) {
+  const url = window.prompt('URL du lien :', 'https://')
+  if (!url?.trim()) return
+  insertWrap(taRef, setContent, `<a href="${url.trim()}" target="_blank" rel="noopener noreferrer">`, '</a>')
 }
 
 const TOOL_GROUPS = [
@@ -54,6 +56,11 @@ const TOOL_GROUPS = [
     // Encadré pédagogique — variantes : callout-info / callout-success / callout-warning / callout-danger
     { Icon: Info,  title: 'Encadré',     before: '\n<div class="callout callout-info">\n  <p>', after: '</p>\n</div>\n' },
   ],
+]
+
+const TABS = [
+  { id: 'edit', label: 'Éditer' },
+  { id: 'preview', label: 'Aperçu', icon: Eye },
 ]
 
 export default function LessonEditor() {
@@ -137,7 +144,7 @@ export default function LessonEditor() {
       queryClient.invalidateQueries({ queryKey: ['editor-lessons', courseId] })
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
-      toast.success(isNew ? 'Leçon créée !' : 'Leçon enregistrée.')
+      toast.success(isNew ? 'Leçon créée.' : 'Leçon enregistrée.')
       if (isNew) navigate(`${base}/${courseId}`, { replace: true })
     },
     onError: () => toast.error("Impossible d'enregistrer la leçon. Réessayez."),
@@ -172,62 +179,75 @@ export default function LessonEditor() {
         ]}
       />
 
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground mb-6">
+      <h1 className="type-h1 mb-6 text-foreground">
         {isNew ? 'Nouvelle leçon' : 'Modifier la leçon'}
       </h1>
 
       {/* Métadonnées */}
-      <div className="bg-card border border-border rounded-3xl p-5 sm:p-6 mb-4 grid sm:grid-cols-3 gap-4">
+      <div className="mb-8 grid gap-5 border-y border-border py-6 sm:grid-cols-3">
         <div className="sm:col-span-2">
-          <label htmlFor={titleId} className="block text-xs font-semibold text-foreground mb-1.5">Titre de la leçon *</label>
+          <label htmlFor={titleId} className="mb-1.5 block text-sm font-medium text-foreground">
+            Titre de la leçon *
+          </label>
           <input
             id={titleId}
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="ex : Les bases du clavier"
-            className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-colors"
+            className={inputClasses}
           />
         </div>
         <div>
-          <label htmlFor={orderId} className="block text-xs font-semibold text-foreground mb-1.5">Ordre</label>
+          <label htmlFor={orderId} className="mb-1.5 block text-sm font-medium text-foreground">
+            Ordre
+          </label>
           <input
             id={orderId}
             type="number"
             value={order}
             onChange={(e) => setOrder(Number(e.target.value))}
             min={1}
-            className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary/50 focus:bg-card transition-colors"
+            className={cn(inputClasses, 'tabular-nums')}
           />
         </div>
       </div>
 
       {/* Éditeur de contenu */}
-      <div className="bg-card border border-border rounded-3xl overflow-hidden mb-4">
+      <div className="mb-6 overflow-hidden rounded-lg border border-border">
         {/* Tabs + toolbar */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
           {/* Tabs */}
-          <div className="flex gap-1">
-            {[{ id: 'edit', label: 'Éditer' }, { id: 'preview', label: 'Aperçu', icon: Eye }].map(({ id, label }) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  tab === id ? 'bg-primary/10 text-primary border border-primary/20' : 'text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                {id === 'preview' && <Eye className="w-3 h-3" />}
-                {label}
-              </button>
-            ))}
+          <div className="flex gap-5" role="tablist" aria-label="Mode d’édition">
+            {TABS.map(({ id, label, icon: Icon }) => {
+              const active = tab === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(id)}
+                  className={cn(
+                    '-mb-2 inline-flex min-h-11 items-center gap-1.5 border-b-2 pt-1 text-sm transition-colors',
+                    active
+                      ? 'border-foreground font-medium text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
+                  {label}
+                </button>
+              )
+            })}
           </div>
 
           {/* Toolbar formatage */}
           {tab === 'edit' && (
-            <div className="flex items-center gap-0.5 flex-wrap">
+            <div className="flex flex-wrap items-center gap-0.5">
               {TOOL_GROUPS.map((group, gi) => (
                 <div key={gi} className="flex items-center gap-0.5">
-                  {gi > 0 && <span className="w-px h-5 bg-border mx-1" />}
+                  {gi > 0 && <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />}
                   {group.map(({ Icon, title: t, before, after }) => (
                     <button
                       key={t}
@@ -235,16 +255,15 @@ export default function LessonEditor() {
                       title={t}
                       aria-label={t}
                       onClick={() => insertWrap(taRef, setContent, before, after)}
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
-                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                     </button>
                   ))}
                 </div>
               ))}
 
-              {/* Séparateur */}
-              <span className="w-px h-5 bg-border mx-1" />
+              <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
 
               {/* Bouton Lien */}
               <button
@@ -252,13 +271,12 @@ export default function LessonEditor() {
                 title="Insérer un lien"
                 aria-label="Insérer un lien"
                 onClick={() => insertLink(taRef, setContent)}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <Link2 className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              {/* Séparateur */}
-              <span className="w-px h-5 bg-border mx-1" />
+              <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
 
               {/* Bouton YouTube */}
               <button
@@ -267,11 +285,14 @@ export default function LessonEditor() {
                 aria-label="Insérer une vidéo YouTube"
                 aria-pressed={showYt}
                 onClick={() => setShowYt((v) => !v)}
-                className={`flex items-center gap-1 p-1.5 rounded-lg transition-colors text-xs font-medium ${
-                  showYt ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'text-muted-foreground hover:text-red-400 hover:bg-red-500/10'
-                }`}
+                className={cn(
+                  'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-sm transition-colors',
+                  showYt
+                    ? 'bg-muted font-medium text-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                )}
               >
-                <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                <Video className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Vidéo</span>
               </button>
             </div>
@@ -280,23 +301,26 @@ export default function LessonEditor() {
 
         {/* YouTube helper */}
         {tab === 'edit' && showYt && (
-          <div className="flex items-center gap-2 px-4 py-3 bg-red-500/5 border-b border-red-500/10">
-            <Video className="w-4 h-4 text-red-400 shrink-0" />
+          <div className="flex items-center gap-2 border-b border-border bg-muted px-4 py-2.5">
+            <Video className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
               type="text"
               value={ytInput}
               onChange={(e) => setYtInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && insertVideo()}
-              placeholder="Collez l'URL YouTube ici (ex: https://www.youtube.com/watch?v=...)"
-              className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              placeholder="Collez l’URL YouTube ici (ex : https://www.youtube.com/watch?v=…)"
+              aria-label="URL de la vidéo YouTube"
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
-            <button
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
               onClick={insertVideo}
               disabled={!ytInput.trim()}
-              className="text-xs font-semibold text-red-400 hover:text-red-300 disabled:opacity-40 shrink-0"
             >
               Insérer
-            </button>
+            </Button>
           </div>
         )}
 
@@ -309,28 +333,36 @@ export default function LessonEditor() {
             placeholder="<h2>Introduction</h2>&#10;<p>Contenu de la leçon en HTML…</p>"
             rows={20}
             spellCheck={false}
-            className="w-full bg-transparent px-5 py-4 text-sm text-foreground font-mono focus:outline-none resize-none placeholder:text-muted-foreground/50 leading-relaxed"
+            aria-label="Contenu de la leçon en HTML"
+            className="w-full resize-none bg-card px-5 py-4 font-mono text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
           />
         ) : (
           <div
-            className="px-5 sm:px-8 py-6 lesson-content"
+            className="lesson-content px-5 py-6 sm:px-8"
             dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(content) || '<p class="text-muted-foreground italic">Aucun contenu à prévisualiser.</p>' }}
           />
         )}
       </div>
 
       {/* Sauvegarde */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           onClick={() => saveLesson.mutate()}
           disabled={!title.trim()}
           loading={saveLesson.isPending}
         >
-          {!saveLesson.isPending && <Save className="w-4 h-4" aria-hidden="true" />}
-          {saveLesson.isPending ? 'Enregistrement…' : saved ? '✓ Enregistrée !' : 'Enregistrer la leçon'}
+          {!saveLesson.isPending && <Save className="h-4 w-4" aria-hidden="true" />}
+          {saveLesson.isPending ? 'Enregistrement…' : saved ? 'Enregistrée' : 'Enregistrer la leçon'}
         </Button>
+        {saved && (
+          <span role="status" className="text-sm text-muted-foreground">
+            Modifications enregistrées.
+          </span>
+        )}
         {saveLesson.isError && (
-          <p className="text-xs text-destructive">Erreur : {saveLesson.error?.message}</p>
+          <p role="alert" className="text-sm text-destructive">
+            Erreur : {saveLesson.error?.message}
+          </p>
         )}
       </div>
     </div>

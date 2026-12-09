@@ -9,7 +9,12 @@ import ProfileMenu from './ProfileMenu'
 import ChangePasswordDialog from './ChangePasswordDialog'
 import { NavItem } from './ui/NavItem'
 import { Avatar } from './ui/Avatar'
+import { cn } from '../lib/utils'
 
+/**
+ * En-tête de l'espace apprenant. Statique, filet bas, fond papier :
+ * la navigation reste discrète et le contenu garde la priorité.
+ */
 export default function Navbar() {
   const { profile } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -25,49 +30,36 @@ export default function Navbar() {
   }, [])
 
   return (
-    <header className="sticky top-0 z-40 bg-card/80 backdrop-blur-md border-b border-border">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center gap-2 sm:gap-3">
+    <header className="sticky top-0 z-40 border-b border-border bg-background">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
 
-        {/* Logo */}
-        <Link to="/dashboard" className="flex items-center gap-2 shrink-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 bg-gradient-to-br from-primary to-primary/75 rounded-lg flex items-center justify-center shadow-md shadow-primary/25">
-            <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary-foreground" />
-          </div>
-          <span className="font-bold text-foreground text-sm hidden sm:block">LearnIT</span>
+        {/* Marque */}
+        <Link
+          to="/dashboard"
+          aria-label="LearnIT — tableau de bord"
+          className="flex min-h-11 shrink-0 items-center gap-2.5"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card">
+            <GraduationCap className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="hidden text-lg font-semibold tracking-tight sm:block">LearnIT</span>
         </Link>
 
-        {/* Nav */}
-        <nav className="flex items-center gap-0.5">
-          <NavItem
-            to="/dashboard"
-            icon={LayoutDashboard}
-            label="Tableau de bord"
-            className="gap-1.5 px-2.5 text-xs sm:text-sm"
-            labelClassName="hidden md:block"
-          />
-          <NavItem
-            to="/cours"
-            icon={BookOpen}
-            label="Cours"
-            className="gap-1.5 px-2.5 text-xs sm:text-sm"
-            labelClassName="hidden md:block"
-          />
-          <NavItem
-            to="/resultats"
-            icon={ClipboardList}
-            label="Résultats"
-            className="gap-1.5 px-2.5 text-xs sm:text-sm"
-            labelClassName="hidden md:block"
-          />
+        {/* Navigation principale */}
+        <nav aria-label="Navigation principale" className="hidden items-center gap-1 md:flex">
+          <NavItem to="/dashboard" icon={LayoutDashboard} label="Tableau de bord" />
+          <NavItem to="/cours" icon={BookOpen} label="Cours" />
+          <NavItem to="/resultats" icon={ClipboardList} label="Résultats" />
+          <NavItem to="/resultats" icon={ClipboardList} label="Résultats" />
         </nav>
 
-        {/* Recherche (centre, flexible) */}
-        <div className="flex-1 hidden sm:flex justify-center px-2">
+        {/* Recherche */}
+        <div className="ml-auto hidden w-full max-w-xs justify-end sm:flex">
           <SearchBar />
         </div>
 
-        {/* Droite */}
-        <div className="flex items-center gap-1 sm:gap-1.5 ml-auto shrink-0">
+        {/* Actions */}
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:ml-0 sm:gap-1">
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
@@ -76,19 +68,33 @@ export default function Navbar() {
 
           <div className="relative" ref={menuRef}>
             <button
+              type="button"
               onClick={() => setMenuOpen((o) => !o)}
-              className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 rounded-xl hover:bg-muted transition-colors"
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              aria-label="Ouvrir le menu du profil"
+              className="flex min-h-11 items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-muted"
             >
-              <Avatar name={profile?.name} size="sm" className="sm:w-8 sm:h-8" />
-              <div className="hidden sm:block text-left">
-                <p className="text-xs font-semibold text-foreground leading-none">{profile?.name}</p>
-                <p className="text-xs text-muted-foreground capitalize mt-0.5">{profile?.role}</p>
-              </div>
-              <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+              <Avatar name={profile?.name} size="sm" />
+              <span className="hidden text-left lg:block">
+                <span className="block max-w-[10rem] truncate text-sm font-medium leading-none text-foreground">
+                  {profile?.name}
+                </span>
+                <span className="mt-1 block text-xs capitalize leading-none text-muted-foreground">
+                  {profile?.role}
+                </span>
+              </span>
+              <ChevronDown
+                className={cn(
+                  'hidden h-4 w-4 text-muted-foreground transition-transform lg:block',
+                  menuOpen && 'rotate-180'
+                )}
+                aria-hidden="true"
+              />
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-56 bg-card rounded-2xl shadow-2xl border border-border overflow-hidden z-50 py-1">
+              <div className="enter-fade absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-lg border border-border bg-card shadow-card">
                 <ProfileMenu
                   onClose={() => setMenuOpen(false)}
                   onChangePassword={() => setPwOpen(true)}
