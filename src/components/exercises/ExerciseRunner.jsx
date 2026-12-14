@@ -419,11 +419,12 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
   const [attempt, setAttempt] = useState(0)
   const answersRef = useRef({})
 
-  const { data: exercise, isLoading } = useQuery({
+  const { data: exercise, isLoading, isError, refetch } = useQuery({
     queryKey: ['exercise-full', exerciseId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_exercise_attempt', { p_exercise_id: exerciseId })
       if (error) throw error
+      if (!data) throw new Error('Exercice introuvable')
       return {
         ...data,
         questions: (data.questions ?? []).slice().sort((a, b) => a.order_index - b.order_index),
@@ -539,6 +540,24 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
   }
 
   if (isLoading) return <Skeleton className="h-52" />
+
+  // Échec du chargement (réseau coupé, exercice retiré) : message local au
+  // lieu de faire tomber toute la leçon dans l'écran d'erreur global.
+  if (isError || !exercise) {
+    return (
+      <div role="alert" className="rounded-lg border border-border bg-card p-5 text-sm">
+        <p className="font-medium text-foreground">Impossible de charger cet exercice.</p>
+        <p className="mt-1 text-muted-foreground">Vérifiez votre connexion, puis réessayez. Le reste de la leçon reste accessible.</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-4 inline-flex min-h-11 items-center rounded-md border border-border px-4 font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          Réessayer
+        </button>
+      </div>
+    )
+  }
 
   const questions = exercise?.questions ?? []
   const currentQuestion = questions[currentIndex]

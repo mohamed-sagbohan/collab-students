@@ -404,6 +404,25 @@ html {
   border-left-color: var(--destructive);
   background: color-mix(in oklch, var(--destructive) 8%, transparent);
 }
+/* Libellé d'encadré (« Astuce : », « Attention : ») */
+.lesson-content .callout > strong:first-child { color: var(--foreground); }
+
+/* Panneau neutre : rangée de touches, liste de mots, exemple */
+.lesson-content .lesson-box {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 0.875rem 1.125rem;
+  margin-block: 1.25em;
+}
+.lesson-content .lesson-box-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: center;
+  line-height: 2;
+}
+.lesson-content .lesson-note { color: var(--muted-foreground); font-size: 0.9375rem; }
+.lesson-content .lesson-accent { color: var(--primary); font-weight: 600; }
+.lesson-content .lesson-accent-alt { color: var(--success); font-weight: 600; }
 
 /* ═══════════════════════════════════════════════════════════════
    NEUTRALISATION DE L'ANCIEN LANGAGE VISUEL

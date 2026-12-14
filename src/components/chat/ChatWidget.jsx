@@ -37,6 +37,11 @@ export function useChatWidget() {
   return useContext(ChatApiContext)
 }
 
+/** Panneau de chat ouvert ? (pour les autres boutons flottants) */
+export function useChatOpen() {
+  return useContext(ChatStateContext)?.open ?? false
+}
+
 export function ChatWidgetProvider({ children }) {
   const [open, setOpen] = useState(false)
   const [lessonContext, setLessonContext] = useState(null)

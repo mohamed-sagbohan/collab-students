@@ -53,9 +53,9 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
         <Link
           to="/resultats"
           onClick={() => onClose?.()}
-          className="flex items-center gap-2.5 w-full px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border"
+          className="flex items-center gap-2.5 w-full text-left px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border"
         >
-          <ClipboardList className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+          <ClipboardList className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           Mes résultats
         </Link>
       )}
@@ -64,12 +64,12 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
         <button
           onClick={toggleReengagement}
           disabled={savingPref}
-          className="flex items-center gap-2.5 w-full px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border disabled:opacity-50"
+          className="flex items-center gap-2.5 w-full text-left px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border disabled:opacity-50"
         >
           {optedOut ? (
-            <MailX className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <MailX className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           ) : (
-            <Mail className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <Mail className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           )}
           {optedOut ? 'Réactiver les emails de relance' : 'Désactiver les emails de relance'}
         </button>
@@ -81,9 +81,9 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
             onClose?.()
             onChangePassword()
           }}
-          className="flex items-center gap-2.5 w-full px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border"
+          className="flex items-center gap-2.5 w-full text-left px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border"
         >
-          <KeyRound className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+          <KeyRound className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           Modifier mon mot de passe
         </button>
       )}
@@ -93,9 +93,9 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
           logout()
           onClose?.()
         }}
-        className="flex items-center gap-2.5 w-full px-4 py-3 min-h-11 text-sm text-destructive hover:bg-destructive/10 transition-colors"
+        className="flex items-center gap-2.5 w-full text-left px-4 py-3 min-h-11 text-sm text-destructive hover:bg-destructive/10 transition-colors"
       >
-        <LogOut className="w-4 h-4" aria-hidden="true" />
+        <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
         Déconnexion
       </button>
     </>

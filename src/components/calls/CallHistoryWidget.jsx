@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useChatOpen } from '../chat/ChatWidget'
 import { useSearchParams } from 'react-router'
 import { Phone, X } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -23,6 +24,14 @@ function CallHistoryWidgetInner() {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
+
+  // Les deux panneaux flottants occupent le même coin : quand la discussion
+  // s'ouvre, l'historique se ferme et son bouton s'efface (il recouvrait le
+  // bouton d'envoi du message).
+  const chatOpen = useChatOpen()
+  useEffect(() => {
+    if (chatOpen) setOpen(false)
+  }, [chatOpen])
 
   // Deep-link ?appels=ouvert (lien de la notification « Appel manqué »,
   // même pattern que ?chat=ouvert dans ChatWidget) — consommé puis retiré.
@@ -72,6 +81,7 @@ function CallHistoryWidgetInner() {
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Fermer l’historique des appels' : 'Voir l’historique des appels'}
         aria-expanded={open}
+        hidden={chatOpen}
         className="fixed bottom-40 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-card transition-colors hover:bg-muted lg:bottom-24 lg:right-6"
       >
         {open ? <X className="w-5 h-5" aria-hidden="true" /> : <Phone className="w-5 h-5" aria-hidden="true" />}

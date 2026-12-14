@@ -16,8 +16,13 @@ export default function AppLayout() {
       <div className="min-h-screen bg-background">
         <SkipLink />
         <Navbar />
-        {/* pb-24 : laisse la place à la bottom nav mobile */}
-        <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 pb-28 focus:outline-none sm:px-6 sm:py-10 lg:pb-10">
+        {/* Marges réservées aux boutons flottants (discussion, appels) :
+            - en bas : la fin de page remonte au-dessus des boutons (et de la
+              bottom nav mobile) ;
+            - à droite, de lg à 1400 px : la colonne de contenu toucherait
+              le coin des boutons, on la raccourcit d'autant. Au-delà, les
+              boutons tiennent dans la marge. */}
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 pb-48 focus:outline-none sm:px-6 sm:py-10 sm:pb-48 lg:pb-36 lg:pr-24 min-[1400px]:pr-6">
           <div key={location.pathname} className="enter-fade">
             <Outlet />
           </div>

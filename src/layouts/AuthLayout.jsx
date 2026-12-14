@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from 'react-router'
-import { BookOpen, Check } from 'lucide-react'
+import { GraduationCap, Check } from 'lucide-react'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { SkipLink } from '../components/ui/SkipLink'
 
@@ -10,17 +10,23 @@ const highlights = [
   'Accès gratuit, sans publicité',
 ]
 
+// Même marque que la barre de navigation et l'en-tête public :
+// toque de diplômé sur pastille brique.
 function BrandMark({ compact = false }) {
   return (
-    <Link to="/" className="inline-flex min-h-11 shrink-0 items-center gap-3">
+    <Link
+      to="/"
+      aria-label="LearnIT — revenir à l'accueil"
+      className="inline-flex min-h-11 shrink-0 items-center gap-2.5"
+    >
       <span
-        className={`flex shrink-0 items-center justify-center rounded-md border border-border bg-muted ${
+        className={`flex shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground ${
           compact ? 'h-8 w-8' : 'h-9 w-9'
         }`}
       >
-        <BookOpen className={`${compact ? 'h-4 w-4' : 'h-5 w-5'} text-muted-foreground`} aria-hidden="true" />
+        <GraduationCap className={compact ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
       </span>
-      <span className={`font-semibold tracking-tight text-foreground ${compact ? 'text-sm' : 'text-lg'}`}>LearnIT</span>
+      <span className={`font-semibold tracking-tight text-foreground ${compact ? 'text-base' : 'text-lg'}`}>LearnIT</span>
     </Link>
   )
 }
