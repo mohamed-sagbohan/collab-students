@@ -9,6 +9,8 @@ import {
   Clock,
   Download,
   FileText,
+  Keyboard,
+  ListChecks,
   Lock,
   PlayCircle,
 } from 'lucide-react'
@@ -22,6 +24,8 @@ import { ProgressBar } from '../../components/ui/ProgressBar'
 import { downloadCertificate } from '../../lib/certificate'
 import { downloadFiche } from '../../lib/fichePdf'
 import { cn } from '../../lib/utils'
+import { queryWithDifficulty, isWorkshopExercise } from '../../lib/workshop'
+import TypingWorkshop from '../../components/exercises/TypingWorkshop'
 
 function youtubeThumbnail(url) {
   const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/)
@@ -71,6 +75,28 @@ export default function CourseDetail() {
       return data ?? []
     },
     enabled: !!user && !!course,
+  })
+
+  // Activités de chaque leçon (frappe, quiz) pour afficher le parcours.
+  // Clé distincte de ['course', id], partagée avec LessonReader.
+  const { data: activities = {} } = useQuery({
+    queryKey: ['course-activities', id],
+    queryFn: async () => {
+      const { data } = await queryWithDifficulty((withDifficulty) =>
+        supabase
+          .from('lessons')
+          .select(`id, exercises(title, ${withDifficulty ? 'difficulty, ' : ''}questions(type))`)
+          .eq('course_id', id)
+      )
+      return Object.fromEntries(
+        (data ?? []).map((l) => {
+          const own = (l.exercises ?? []).filter((e) => !isWorkshopExercise(e))
+          const types = new Set(own.flatMap((e) => (e.questions ?? []).map((q) => q.type)))
+          return [l.id, { typing: types.has('dactylographie'), quiz: types.has('qcm') || types.has('vrai_faux') }]
+        })
+      )
+    },
+    enabled: !!course,
   })
 
   // Map lesson_id → progress
@@ -148,7 +174,7 @@ export default function CourseDetail() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <Link
         to="/cours"
         className="group inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
@@ -159,7 +185,7 @@ export default function CourseDetail() {
 
       {/* ── En-tête du cours ──────────────────────────────────── */}
       <header className="mt-2 border-b border-border pb-8">
-        <p className="text-sm font-medium text-muted-foreground">Cours</p>
+        <p className="eyebrow">Cours</p>
         <h1 className="type-h1 mt-2">{course?.title}</h1>
         {course?.description && (
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -347,12 +373,35 @@ export default function CourseDetail() {
                 </span>
               )
 
+              const isNext =
+                !done && !locked && index === course.lessons.findIndex((l) => !(progressMap[l.id]?.completed ?? false))
+              const act = activities[lesson.id]
+              const activityLine = (
+                <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Lecture
+                  </span>
+                  {act?.typing && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Keyboard className="h-3.5 w-3.5" aria-hidden="true" /> Frappe
+                    </span>
+                  )}
+                  {act?.quiz && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <ListChecks className="h-3.5 w-3.5" aria-hidden="true" /> Quiz
+                    </span>
+                  )}
+                </span>
+              )
+
               const status = done ? (
                 <span className="hidden text-sm text-success sm:block">Terminée</span>
               ) : locked ? (
                 <span className="hidden text-sm text-muted-foreground sm:block">
                   Terminez la leçon {firstTodoIndex + 1}
                 </span>
+              ) : isNext ? (
+                <span className="hidden text-sm font-medium text-primary sm:block">À suivre</span>
               ) : (
                 <span className="hidden text-sm text-muted-foreground sm:block">À faire</span>
               )
@@ -365,8 +414,9 @@ export default function CourseDetail() {
                       className="flex min-h-16 items-center gap-4 py-3.5 opacity-60"
                     >
                       <span className="flex w-6 shrink-0 justify-center">{marker}</span>
-                      <span className="min-w-0 flex-1 truncate text-base text-muted-foreground">
-                        {lesson.title}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-base text-muted-foreground">{lesson.title}</span>
+                        {activityLine}
                       </span>
                       {status}
                     </div>
@@ -381,12 +431,15 @@ export default function CourseDetail() {
                     className="group flex min-h-16 items-center gap-4 py-3.5"
                   >
                     <span className="flex w-6 shrink-0 justify-center">{marker}</span>
-                    <span
-                      className={`min-w-0 flex-1 truncate text-base transition-colors group-hover:text-primary ${
-                        done ? 'text-muted-foreground' : 'text-foreground'
-                      }`}
-                    >
-                      {lesson.title}
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block truncate text-base transition-colors group-hover:text-primary ${
+                          done ? 'text-muted-foreground' : isNext ? 'font-medium text-foreground' : 'text-foreground'
+                        }`}
+                      >
+                        {lesson.title}
+                      </span>
+                      {activityLine}
                     </span>
                     {status}
                     <ChevronRight
@@ -400,6 +453,9 @@ export default function CourseDetail() {
           </ol>
         )}
       </section>
+
+      {/* ── Atelier de frappe par niveau ───────────────────────── */}
+      <TypingWorkshop courseId={id} />
     </div>
   )
 }

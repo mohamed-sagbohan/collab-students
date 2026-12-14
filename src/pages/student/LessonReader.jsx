@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { CheckCircle, ArrowLeft, ArrowRight, Clock, HelpCircle, Lock } from 'lucide-react'
+import { CheckCircle, ArrowLeft, ArrowRight, Clock, HelpCircle, Lock, Check, Circle, Flag } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { sanitizeLessonHtml } from '../../lib/sanitizeHtml'
@@ -11,9 +11,65 @@ import { Button, buttonVariants } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import { useChatWidget } from '../../components/chat/ChatWidget'
 import ExerciseRunner from '../../components/exercises/ExerciseRunner'
-import { useKeyboardType, KeyboardSelector, KeyboardCheatSheet } from '../../components/KeyboardSetup'
+import { useKeyboardType, KeyboardPicker, KeyboardCheatSheet } from '../../components/KeyboardSetup'
 import LessonComments from '../../components/LessonComments'
 import { cn } from '../../lib/utils'
+import { queryWithDifficulty, isWorkshopExercise } from '../../lib/workshop'
+
+const isTypingEx = (ex) => ex.questions?.some((q) => q.type === 'dactylographie')
+
+// Titre affiché dans la carte d'étape : les titres génériques sont remplacés
+// par une consigne, les titres spécifiques (« Niveau 1 — … ») sont gardés.
+function stepTitle(ex) {
+  if (isTypingEx(ex)) {
+    return /^(pratique de frappe|exercice de dactylographie)/i.test(ex.title)
+      ? 'Recopiez l’essentiel de la leçon'
+      : ex.title
+  }
+  return /^quiz\b/i.test(ex.title) ? 'Testez vos connaissances' : ex.title
+}
+
+const CONTINUE_LABELS = {
+  typing: 'pratique de frappe',
+  quiz: 'passer au quiz',
+  validation: 'valider la leçon',
+}
+
+function StepDot({ n, done, active }) {
+  return (
+    <span
+      className={cn(
+        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold tabular-nums',
+        done && 'border-success bg-success text-success-foreground',
+        !done && active && 'border-primary bg-primary text-primary-foreground',
+        !done && !active && 'border-border bg-card text-muted-foreground'
+      )}
+      aria-hidden="true"
+    >
+      {done ? <Check className="h-4 w-4" /> : n}
+    </span>
+  )
+}
+
+function StepStatus({ done, active }) {
+  if (done) {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-success/40 bg-success/5 px-2 py-1 text-sm font-medium text-success">
+        <Check className="h-4 w-4" aria-hidden="true" /> Terminé
+      </span>
+    )
+  }
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-sm',
+        active ? 'border-primary/40 bg-primary/5 font-medium text-primary' : 'border-border text-muted-foreground'
+      )}
+    >
+      <Circle className="h-3.5 w-3.5" aria-hidden="true" /> {active ? 'À faire maintenant' : 'À faire'}
+    </span>
+  )
+}
 
 export default function LessonReader() {
   const { courseId, lessonId } = useParams()
@@ -23,10 +79,13 @@ export default function LessonReader() {
   const chat = useChatWidget()
   const [kbType, selectKb, resetKb] = useKeyboardType()
   const [readProgress, setReadProgress] = useState(0)
+  const [readDone, setReadDone] = useState(false)
+  const readEndRef = useRef(null)
 
   useEffect(() => {
     // Repart en haut de page quand on change de leçon (nav précédente/suivante)
     window.scrollTo({ top: 0, behavior: 'instant' })
+    setReadDone(false)
     const onScroll = () => {
       const el = document.documentElement
       const scrollable = el.scrollHeight - el.clientHeight
@@ -40,13 +99,16 @@ export default function LessonReader() {
   const { data: lesson, isLoading, error } = useQuery({
     queryKey: ['lesson', lessonId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('lessons')
-        .select('id, title, content, exercises(id, title, questions(type))')
-        .eq('id', lessonId)
-        .single()
+      const { data, error } = await queryWithDifficulty((withDifficulty) =>
+        supabase
+          .from('lessons')
+          .select(`id, title, content, exercises(id, title, ${withDifficulty ? 'difficulty, ' : ''}questions(type))`)
+          .eq('id', lessonId)
+          .single()
+      )
       if (error) throw error
-      return data
+      // Les exercices de l'atelier du cours ne font pas partie de la leçon.
+      return { ...data, exercises: (data.exercises ?? []).filter((ex) => !isWorkshopExercise(ex)) }
     },
   })
 
@@ -187,6 +249,53 @@ export default function LessonReader() {
     firstTodoIndex !== -1 &&
     lessonIndex > firstTodoIndex
 
+  // ── Parcours de la leçon : lire → pratiquer (frappe puis quiz) → valider ──
+  const exercises = useMemo(() => {
+    const list = lesson?.exercises ?? []
+    return [...list].sort((a, b) => Number(isTypingEx(b)) - Number(isTypingEx(a)))
+  }, [lesson?.exercises])
+
+  const steps = [
+    {
+      id: 'etape-lecture',
+      kind: 'reading',
+      label: 'Lire la leçon',
+      done: readDone || !!progress?.completed || myResults.length > 0,
+    },
+    ...exercises.map((ex) => {
+      const typing = isTypingEx(ex)
+      return {
+        id: `etape-${ex.id}`,
+        kind: typing ? 'typing' : 'quiz',
+        label: typing ? 'Pratique de frappe' : 'Quiz',
+        ex,
+        done: typing
+          ? myResults.some((r) => r.exercise_id === ex.id && r.result_type === 'dactylographie')
+          : myResults.some((r) => r.exercise_id === ex.id && r.result_type === 'qcm' && r.score_pct >= 60),
+      }
+    }),
+    { id: 'etape-validation', kind: 'validation', label: 'Valider la leçon', done: !!progress?.completed },
+  ]
+  const activeStep = steps.findIndex((st) => !st.done)
+
+  const goToStep = useCallback((id) => {
+    const el = document.getElementById(id)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    el.querySelector('[data-step-title]')?.focus({ preventScroll: true })
+  }, [])
+
+  // La lecture compte comme faite quand la fin de l'article a été vue.
+  useEffect(() => {
+    const el = readEndRef.current
+    if (!el || readDone) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setReadDone(true)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [readDone, lesson?.id, isLocked, isLoading])
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl">
@@ -243,20 +352,6 @@ export default function LessonReader() {
     )
   }
 
-  // Sélecteur de clavier (modal, bloque l'accès si dactylo et pas encore choisi)
-  if (hasDactylo && !kbType) {
-    return (
-      <>
-        {/* Fond visible derrière le modal */}
-        <div className="mx-auto max-w-3xl select-none opacity-30 pointer-events-none" aria-hidden>
-          <h1 className="type-h1">{lesson?.title}</h1>
-          <div className="mt-6 h-40 rounded-lg border border-border bg-card" />
-        </div>
-        <KeyboardSelector onSelect={selectKb} />
-      </>
-    )
-  }
-
   return (
     <div className="xl:mx-auto xl:grid xl:max-w-[61rem] xl:grid-cols-[minmax(0,48rem)_13rem] xl:justify-center xl:gap-10">
       {/* Barre de progression de lecture */}
@@ -306,89 +401,219 @@ export default function LessonReader() {
               </span>
             )}
           </p>
+
+          {/* Parcours de la leçon */}
+          <nav aria-label="Parcours de la leçon" className="mt-6">
+            <ol className="grid grid-cols-2 gap-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+              {steps.map((st, i) => {
+                const active = i === activeStep
+                return (
+                  <li key={st.id}>
+                    <a
+                      href={`#${st.id}`}
+                      onClick={(e) => { e.preventDefault(); goToStep(st.id) }}
+                      aria-current={active ? 'step' : undefined}
+                      className={cn(
+                        'flex h-full min-h-11 items-center gap-3 rounded-lg border p-3 transition-colors',
+                        active ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-muted-foreground/60'
+                      )}
+                    >
+                      <StepDot n={i + 1} done={st.done} active={active} />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium leading-tight text-foreground">{st.label}</span>
+                        <span className={cn('mt-0.5 block text-sm leading-tight', st.done ? 'text-success' : active ? 'text-primary' : 'text-muted-foreground')}>
+                          {st.done ? 'Terminé' : active ? 'En cours' : 'À venir'}
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ol>
+          </nav>
         </header>
 
-        {/* ── Contenu de la leçon ───────────────────────────────── */}
-        <article className="mt-8 max-w-[68ch]">
+        {/* ── Étape 1 : contenu de la leçon ─────────────────────── */}
+        <article id="etape-lecture" className="mt-8 max-w-[68ch] scroll-mt-24">
           <div className="lesson-content" dangerouslySetInnerHTML={{ __html: html }} />
         </article>
 
-        {/* ── Validation ────────────────────────────────────────── */}
-        <section
-          aria-label="Validation de la leçon"
-          className="mt-10 rounded-lg border border-border bg-card p-5 sm:p-6"
+        {/* Fin de lecture → passage à la pratique */}
+        <div
+          ref={readEndRef}
+          className="mt-10 flex flex-col gap-4 rounded-lg border border-border bg-muted/40 p-5 sm:flex-row sm:items-center sm:justify-between"
         >
-          {progress?.completed ? (
-            <div className="flex items-center gap-3">
-              <CheckCircle className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-foreground">Leçon terminée</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                  Votre progression a été enregistrée.
-                </p>
-              </div>
+          <div className="flex items-start gap-3">
+            <StepDot n={1} done active={false} />
+            <div>
+              <p className="text-sm font-medium text-foreground">Lecture terminée</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                Étape suivante : {steps[1]?.label.toLowerCase()}.
+              </p>
             </div>
-          ) : (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-medium text-foreground">Vous avez terminé cette leçon ?</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                  {canComplete
-                    ? 'Validez pour enregistrer votre progression.'
-                    : `Pour valider : ${missingSteps.join(' et ')}.`}
-                </p>
-              </div>
-              <Button
-                onClick={() => markComplete.mutate()}
-                loading={markComplete.isPending}
-                disabled={!canComplete}
-                title={canComplete ? undefined : `Pour valider : ${missingSteps.join(' et ')}.`}
-                className="w-full shrink-0 sm:w-auto"
-              >
-                {!markComplete.isPending &&
-                  (canComplete ? (
-                    <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Lock className="h-4 w-4" aria-hidden="true" />
-                  ))}
-                {markComplete.isPending ? 'Enregistrement…' : 'Marquer comme terminée'}
-              </Button>
-            </div>
+          </div>
+          {steps[1] && (
+            <Button variant="secondary" onClick={() => goToStep(steps[1].id)} className="w-full shrink-0 sm:w-auto">
+              {steps[1].kind === 'validation' ? 'Valider la leçon' : 'Passer à la pratique'}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           )}
-        </section>
+        </div>
 
-        {/* ── Exercices ─────────────────────────────────────────── */}
-        {lesson?.exercises?.length > 0 && (
-          <section aria-labelledby="exercices" className="mt-12">
+        {/* ── Étapes de pratique ───────────────────────────────── */}
+        {exercises.length > 0 && (
+          <section aria-labelledby="pratique" className="mt-12">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
-              <h2 id="exercices" className="type-h2">
-                Exercice{lesson.exercises.length > 1 ? 's' : ''} de la leçon
-              </h2>
+              <h2 id="pratique" className="type-h2">Mettre en pratique</h2>
               <p className="text-sm text-muted-foreground">
-                {lesson.exercises.length} exercice{lesson.exercises.length > 1 ? 's' : ''}
+                {exercises.length} étape{exercises.length > 1 ? 's' : ''}
               </p>
             </div>
 
-            {/* Fiche de raccourcis clavier si dactylo */}
-            {hasDactylo && kbType && (
-              <div className="mt-5">
-                <KeyboardCheatSheet type={kbType} onReset={resetKb} />
-              </div>
-            )}
-
             <div className="mt-5 space-y-6">
-              {lesson.exercises.map((ex) => (
-                <div key={ex.id} className="rounded-lg border border-border bg-card p-5 sm:p-6">
-                  <ExerciseRunner exerciseId={ex.id} />
-                </div>
-              ))}
+              {steps.map((st, i) => {
+                if (!st.ex) return null
+                const next = steps[i + 1]
+                const active = i === activeStep
+                return (
+                  <section
+                    key={st.id}
+                    id={st.id}
+                    aria-labelledby={`${st.id}-titre`}
+                    className={cn(
+                      'scroll-mt-24 rounded-lg border bg-card p-5 sm:p-6',
+                      active ? 'border-primary/50' : 'border-border'
+                    )}
+                  >
+                    <div className="mb-5 flex items-start gap-4 border-b border-border pb-4">
+                      <StepDot n={i + 1} done={st.done} active={active} />
+                      <div className="min-w-0 flex-1">
+                        <p className="eyebrow">Étape {i + 1} · {st.label}</p>
+                        <h3
+                          id={`${st.id}-titre`}
+                          data-step-title
+                          tabIndex={-1}
+                          className="type-h3 mt-1 outline-none"
+                        >
+                          {stepTitle(st.ex)}
+                        </h3>
+                      </div>
+                      <div className="hidden sm:block">
+                        <StepStatus done={st.done} active={active} />
+                      </div>
+                    </div>
+
+                    {st.kind === 'typing' && !kbType ? (
+                      <KeyboardPicker onSelect={selectKb} />
+                    ) : (
+                      <ExerciseRunner
+                        exerciseId={st.ex.id}
+                        hideTitle
+                        kbType={kbType}
+                        onContinue={next ? () => goToStep(next.id) : undefined}
+                        continueLabel={next ? CONTINUE_LABELS[next.kind] : undefined}
+                      />
+                    )}
+
+                    {st.kind === 'typing' && kbType && (
+                      <div className="mt-6">
+                        <KeyboardCheatSheet type={kbType} onReset={resetKb} defaultOpen={false} />
+                      </div>
+                    )}
+                  </section>
+                )
+              })}
             </div>
           </section>
         )}
 
+        {/* ── Dernière étape : validation ──────────────────────── */}
+        <section
+          id="etape-validation"
+          aria-labelledby="etape-validation-titre"
+          className={cn(
+            'mt-6 scroll-mt-24 rounded-lg border p-5 sm:p-6',
+            progress?.completed ? 'border-success/40 bg-success/5' : 'border-border bg-card'
+          )}
+        >
+          <div className="flex items-start gap-4">
+            <StepDot n={steps.length} done={!!progress?.completed} active={activeStep === steps.length - 1} />
+            <div className="min-w-0 flex-1">
+              <p className="eyebrow">Étape {steps.length} · Validation</p>
+              <h3
+                id="etape-validation-titre"
+                data-step-title
+                tabIndex={-1}
+                className="type-h3 mt-1 outline-none"
+              >
+                {progress?.completed ? 'Leçon terminée, bravo !' : 'Validez la leçon'}
+              </h3>
+
+              {progress?.completed ? (
+                <>
+                  <p className="mt-1 text-base leading-relaxed text-muted-foreground">
+                    Votre progression est enregistrée.
+                    {nextLesson ? ' La suite vous attend.' : ' C’était la dernière leçon de ce cours.'}
+                  </p>
+                  <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                    {nextLesson ? (
+                      <Link
+                        to={`/cours/${courseId}/lecons/${nextLesson.id}`}
+                        className={cn(buttonVariants({ variant: 'primary', size: 'lg' }), 'h-auto min-h-12 whitespace-normal py-3 text-left')}
+                      >
+                        <span>Leçon suivante : {nextLesson.title}</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <Link to={`/cours/${courseId}`} className={buttonVariants({ variant: 'primary', size: 'lg' })}>
+                        <Flag className="h-4 w-4" aria-hidden="true" />
+                        Voir le bilan du cours
+                      </Link>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <ul className="mt-3 space-y-2">
+                    {steps.slice(0, -1).map((st) => (
+                      <li key={st.id} className="flex items-center gap-2 text-sm">
+                        {st.done
+                          ? <Check className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                          : <Circle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                        <span className={st.done ? 'text-foreground' : 'text-muted-foreground'}>
+                          {st.kind === 'quiz' ? 'Réussir le quiz (60 % minimum)' : st.kind === 'typing' ? 'Terminer la pratique de frappe' : st.label}
+                          <span className="sr-only">{st.done ? ' : fait' : ' : à faire'}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    size="lg"
+                    onClick={() => markComplete.mutate()}
+                    loading={markComplete.isPending}
+                    disabled={!canComplete}
+                    className="mt-5 w-full sm:w-auto"
+                  >
+                    {!markComplete.isPending &&
+                      (canComplete
+                        ? <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                        : <Lock className="h-4 w-4" aria-hidden="true" />)}
+                    {markComplete.isPending ? 'Enregistrement…' : 'Marquer la leçon comme terminée'}
+                  </Button>
+                  {!canComplete && (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Pour valider : {missingSteps.join(' et ')}.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
         {/* ── Besoin d'aide ─────────────────────────────────────── */}
         {profile?.role === 'apprenante' && chat && (
-          <div className="mt-8 flex justify-center">
+          <div className="mt-6">
             <Button
               variant="secondary"
               onClick={() => chat.openChat({ lesson: { id: lessonId, title: lesson?.title } })}
@@ -401,31 +626,42 @@ export default function LessonReader() {
 
         {/* ── Navigation entre leçons ───────────────────────────── */}
         {(prevLesson || nextLesson) && (
-          <nav aria-label="Navigation entre les leçons" className="mt-10 grid grid-cols-1 gap-px border-t border-border pt-2 sm:grid-cols-2">
-            {prevLesson && (
+          <nav
+            aria-label="Navigation entre les leçons"
+            className="mt-10 flex items-start justify-between gap-6 border-t border-border pt-5"
+          >
+            {prevLesson ? (
               <Link
                 to={`/cours/${courseId}/lecons/${prevLesson.id}`}
-                className="group flex min-h-16 flex-col justify-center py-3 pr-4"
+                className="group flex min-w-0 flex-1 flex-col justify-center"
               >
-                <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <ArrowLeft
+                    className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
                   Leçon précédente
                 </span>
                 <span className="mt-1 truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
                   {prevLesson.title}
                 </span>
               </Link>
+            ) : (
+              <span aria-hidden="true" />
             )}
             {nextLesson && (
               <Link
                 to={`/cours/${courseId}/lecons/${nextLesson.id}`}
-                className="group flex min-h-16 flex-col justify-center py-3 sm:items-end sm:border-l sm:border-border sm:pl-6 sm:text-right"
+                className="group flex min-w-0 flex-1 flex-col justify-center text-right"
               >
-                <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <span className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
                   Leçon suivante
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
                 </span>
-                <span className="mt-1 max-w-full truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
+                <span className="mt-1 truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary">
                   {nextLesson.title}
                 </span>
               </Link>

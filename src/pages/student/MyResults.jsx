@@ -59,8 +59,11 @@ export default function MyResults() {
         exerciseId: r.exercise_id,
         title: ex.title,
         lessonId: ex.lesson_id,
-        lessonTitle: ex.lessons?.title,
+        lessonTitle: /^atelier de frappe/i.test(ex.title ?? '') ? 'Atelier de frappe du cours' : ex.lessons?.title,
         courseId: ex.lessons?.course_id,
+        href: /^atelier de frappe/i.test(ex.title ?? '')
+          ? `/cours/${ex.lessons?.course_id}#atelier`
+          : `/cours/${ex.lessons?.course_id}/lecons/${ex.lesson_id}`,
       }
       if (r.result_type === 'qcm') {
         const entry = quizMap.get(r.exercise_id) ?? { ...base, best: 0, attempts: 0, lastAt: r.created_at }
@@ -84,7 +87,7 @@ export default function MyResults() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div>
         <Skeleton className="h-8 w-56" />
         <Skeleton className="mt-4 h-4 w-80" />
         <Skeleton className="mt-8 h-20 w-full" />
@@ -98,9 +101,9 @@ export default function MyResults() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <header className="border-b border-border pb-8">
-        <p className="text-sm font-medium text-muted-foreground">Progression</p>
+        <p className="eyebrow">Progression</p>
         <h1 className="type-h1 mt-2">Mes résultats</h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Vos scores aux quiz et vos performances de frappe, exercice par exercice.
@@ -128,7 +131,7 @@ export default function MyResults() {
       {!isError && rows.length > 0 && (
         <>
           {/* Vue d'ensemble — lignes chiffrées séparées par des filets */}
-          <dl className="mt-8 grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <dl className="grid grid-cols-1 divide-y divide-border border-b border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <div className="py-5 sm:px-5 sm:first:pl-0">
               <dt className="text-sm text-muted-foreground">Quiz réussis</dt>
               <dd className="mt-1 text-2xl font-medium tabular-nums text-foreground">
@@ -257,7 +260,7 @@ export default function MyResults() {
                 {typing.map((t) => (
                   <li key={t.exerciseId}>
                     <Link
-                      to={`/cours/${t.courseId}/lecons/${t.lessonId}`}
+                      to={t.href}
                       className="group flex min-h-16 items-center gap-4 py-4"
                     >
                       <span className="min-w-0 flex-1">

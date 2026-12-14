@@ -126,6 +126,42 @@ export function KeyboardSelector({ onSelect }) {
   )
 }
 
+/* ── Choix du clavier, intégré à la page (sans bloquer la lecture) ── */
+export function KeyboardPicker({ onSelect }) {
+  const titleId = useId()
+  return (
+    <div role="group" aria-labelledby={titleId}>
+      <p id={titleId} className="text-base font-medium text-foreground">
+        Avant de commencer : quel est votre clavier ?
+      </p>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+        Le clavier visuel et le guide des accents s’adaptent à votre choix. Vous pourrez le changer à tout moment.
+      </p>
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {Object.entries(KEYBOARDS).map(([key, kb]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onSelect(key)}
+            className="flex min-h-11 items-start gap-3 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary"
+          >
+            <span
+              className="mt-0.5 inline-flex h-7 w-9 shrink-0 items-center justify-center rounded border border-border bg-muted text-xs font-medium text-muted-foreground"
+              aria-hidden="true"
+            >
+              {kb.code}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium leading-tight text-foreground">{kb.label}</span>
+              <span className="mt-1 block text-sm leading-snug text-muted-foreground">{kb.desc}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /* ── Fiche de raccourcis (au-dessus des exercices) ───────── */
 function KeyBadge({ children }) {
   return (
@@ -135,8 +171,8 @@ function KeyBadge({ children }) {
   )
 }
 
-export function KeyboardCheatSheet({ type, onReset }) {
-  const [open, setOpen] = useState(true)
+export function KeyboardCheatSheet({ type, onReset, defaultOpen = true }) {
+  const [open, setOpen] = useState(defaultOpen)
   const kb = KEYBOARDS[type]
   if (!kb) return null
 

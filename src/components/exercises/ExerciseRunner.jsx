@@ -1,6 +1,9 @@
 import { useState, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { XCircle, CheckCircle, Play, RotateCcw, ChevronRight, AlertCircle, AlertTriangle, BookOpen, Lightbulb, Clock, Keyboard, Check, X } from 'lucide-react'
+import {
+  XCircle, CheckCircle, Play, RotateCcw, ChevronRight, AlertCircle, AlertTriangle, BookOpen,
+  Lightbulb, Clock, Keyboard, Check, X, ArrowRight, Target, Trophy, Timer, ListChecks,
+} from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
 import { Skeleton } from '../Skeleton'
@@ -9,6 +12,7 @@ import { useToast } from '../ui/Toast'
 import { ProgressBar } from '../ui/ProgressBar'
 import ExerciseTimer from '../ExerciseTimer'
 import TypingExercise from './TypingExercise'
+import { TARGET_ACCURACY, layoutFor } from '../../lib/keyboardLayout'
 
 /* ══════════════════════════════════════════════════════════════
    Question QCM
@@ -96,7 +100,7 @@ function QuestionVraiFaux({ question, selected, onSelect, disabled }) {
 /* ══════════════════════════════════════════════════════════════
    Résultats QCM/VF
 ══════════════════════════════════════════════════════════════ */
-function QuizResults({ questions, qcmResult, timeUp, onRetry }) {
+function QuizResults({ questions, qcmResult, timeUp, onRetry, onContinue, continueLabel }) {
   if (!qcmResult) return <Skeleton className="h-52" />
 
   const resultsById = Object.fromEntries((qcmResult.results ?? []).map((r) => [r.id, r]))
@@ -189,9 +193,17 @@ function QuizResults({ questions, qcmResult, timeUp, onRetry }) {
         ))}
       </ol>
 
-      <Button size="lg" onClick={onRetry} className="w-full sm:w-auto">
-        <RotateCcw className="h-4 w-4" aria-hidden="true" /> Réessayer
-      </Button>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        {onContinue && pct >= 60 && (
+          <Button size="lg" onClick={onContinue}>
+            Continuer : {continueLabel ?? 'étape suivante'}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        )}
+        <Button size="lg" variant={onContinue && pct >= 60 ? 'secondary' : 'primary'} onClick={onRetry}>
+          <RotateCcw className="h-4 w-4" aria-hidden="true" /> Réessayer
+        </Button>
+      </div>
     </div>
   )
 }
@@ -199,66 +211,191 @@ function QuizResults({ questions, qcmResult, timeUp, onRetry }) {
 /* ══════════════════════════════════════════════════════════════
    Écran d'accueil de l'exercice
 ══════════════════════════════════════════════════════════════ */
-function ExerciseIdle({ exercise, questionCount, onStart, onStartTraining }) {
-  const hasDactylo = exercise.questions?.some((q) => q.type === 'dactylographie')
+function formatDuration(sec) {
+  if (!sec) return ''
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return [m > 0 && `${m} min`, s > 0 && `${s} s`].filter(Boolean).join(' ')
+}
 
+function ExerciseIdle({ exercise, questionCount, onStart, hideTitle }) {
   return (
     <div>
-      <h3 className="text-lg font-medium text-foreground">{exercise.title}</h3>
-      <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span>
+      {!hideTitle && <h3 className="type-h3">{exercise.title}</h3>}
+      <p className="text-base leading-relaxed text-muted-foreground">
+        Vérifiez que vous avez retenu l’essentiel. Chaque réponse est corrigée et expliquée à la fin.
+      </p>
+      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <ListChecks className="h-4 w-4" aria-hidden="true" />
           {questionCount} question{questionCount !== 1 ? 's' : ''}
         </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Target className="h-4 w-4" aria-hidden="true" />
+          60 % pour réussir
+        </span>
         {exercise.duration_seconds && (
-          <span className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5">
             <Clock className="h-4 w-4" aria-hidden="true" />
-            {Math.floor(exercise.duration_seconds / 60) > 0
-              ? `${Math.floor(exercise.duration_seconds / 60)} min`
-              : ''}{' '}
-            {exercise.duration_seconds % 60 > 0 ? `${exercise.duration_seconds % 60} sec` : ''}
-          </span>
-        )}
-        {hasDactylo && (
-          <span className="flex items-center gap-1.5">
-            <Keyboard className="h-4 w-4" aria-hidden="true" />
-            Exercice de frappe
+            {formatDuration(exercise.duration_seconds)}
           </span>
         )}
       </p>
 
-      {exercise.duration_seconds && !hasDactylo && (
+      {exercise.duration_seconds && (
         <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           Soumission automatique à la fin du temps imparti.
         </p>
       )}
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <Button size="lg" onClick={onStart}>
-          <Play className="h-4 w-4" aria-hidden="true" />
-          {hasDactylo ? 'Mode examen' : 'Commencer l’exercice'}
-        </Button>
-        {hasDactylo && (
-          <Button size="lg" variant="secondary" onClick={onStartTraining}>
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            Mode entraînement
-          </Button>
-        )}
-      </div>
-
-      {hasDactylo && (
-        <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Mode entraînement : sans chronomètre, à votre rythme. Résultats et progression enregistrés dans les deux modes.
-        </p>
-      )}
+      <Button size="lg" onClick={onStart} className="mt-6 w-full sm:w-auto">
+        <Play className="h-4 w-4" aria-hidden="true" />
+        Commencer le quiz
+      </Button>
     </div>
+  )
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Écran d'accueil de la pratique de frappe
+══════════════════════════════════════════════════════════════ */
+const TYPING_STEPS = [
+  { title: 'Échauffement', desc: 'Les mots clés, sans chrono' },
+  { title: 'Texte complet', desc: 'Précision avant vitesse' },
+  { title: 'Bilan', desc: 'Objectifs, étoiles et conseils' },
+]
+
+function TypingIdle({ exercise, text, best, onStart, hideTitle, intro }) {
+  const [mode, setMode] = useState('training')
+  const words = text.split(/\s+/).filter(Boolean).length
+  const duration = exercise.duration_seconds
+
+  return (
+    <div>
+      {!hideTitle && <h3 className="type-h3">{exercise.title}</h3>}
+      <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
+        {intro ?? 'Recopiez un court texte qui reprend l’essentiel de la leçon : vous mémorisez les notions clés tout en gagnant en aisance au clavier.'}
+      </p>
+
+      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <Keyboard className="h-4 w-4" aria-hidden="true" />
+          {words} mots · {text.length} caractères
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Target className="h-4 w-4" aria-hidden="true" />
+          Objectif : {TARGET_ACCURACY} % de précision
+        </span>
+        {best > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-foreground">
+            <Trophy className="h-4 w-4 text-primary" aria-hidden="true" />
+            Votre record : {best} mots/min
+          </span>
+        )}
+      </p>
+
+      {/* Aperçu du texte */}
+      <figure className="mt-5 rounded-lg border border-border bg-muted/40 p-4">
+        <figcaption className="text-sm font-medium text-foreground">Le texte à recopier</figcaption>
+        <blockquote className="mt-2 font-mono text-sm leading-relaxed text-muted-foreground">{text}</blockquote>
+      </figure>
+
+      {/* Déroulé */}
+      <ol className="mt-5 grid gap-2 sm:grid-cols-3" aria-label="Déroulé de l’exercice">
+        {TYPING_STEPS.map((s, i) => (
+          <li key={s.title} className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-xs font-semibold tabular-nums text-muted-foreground">
+              {i + 1}
+            </span>
+            <span>
+              <span className="block text-sm font-medium text-foreground">{s.title}</span>
+              <span className="block text-sm text-muted-foreground">{s.desc}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      {/* Choix du mode */}
+      <fieldset className="mt-6">
+        <legend className="mb-2 text-sm font-medium text-foreground">Choisissez votre mode</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <ModeCard
+            name={`mode-${exercise.id}`}
+            value="training"
+            checked={mode === 'training'}
+            onChange={setMode}
+            icon={BookOpen}
+            title="Entraînement"
+            badge="Conseillé pour débuter"
+            desc="Sans limite de temps, à votre rythme."
+          />
+          {duration && (
+            <ModeCard
+              name={`mode-${exercise.id}`}
+              value="exam"
+              checked={mode === 'exam'}
+              onChange={setMode}
+              icon={Timer}
+              title="Chrono"
+              desc={`${formatDuration(duration)} pour finir. Le chrono démarre à la première touche.`}
+            />
+          )}
+        </div>
+      </fieldset>
+
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Button size="lg" onClick={() => onStart(mode === 'training')}>
+          <Play className="h-4 w-4" aria-hidden="true" />
+          Commencer la pratique
+        </Button>
+        <p className="text-sm text-muted-foreground">Votre résultat est enregistré dans les deux modes.</p>
+      </div>
+    </div>
+  )
+}
+
+function ModeCard({ name, value, checked, onChange, icon: Icon, title, badge, desc }) {
+  return (
+    <label
+      className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+        checked ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-muted-foreground/60'
+      }`}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={() => onChange(value)}
+        className="sr-only"
+      />
+      <span
+        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+          checked ? 'border-primary' : 'border-border'
+        }`}
+        aria-hidden="true"
+      >
+        {checked && <span className="h-2.5 w-2.5 rounded-full bg-primary" />}
+      </span>
+      <span className="min-w-0">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <span className="text-sm font-medium text-foreground">{title}</span>
+          {badge && (
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-sm text-muted-foreground">{badge}</span>
+          )}
+        </span>
+        <span className="mt-1 block text-sm leading-snug text-muted-foreground">{desc}</span>
+      </span>
+    </label>
   )
 }
 
 /* ══════════════════════════════════════════════════════════════
    Orchestrateur principal
 ══════════════════════════════════════════════════════════════ */
-export default function ExerciseRunner({ exerciseId, onComplete }) {
+export default function ExerciseRunner({ exerciseId, onComplete, onContinue, continueLabel, kbType, hideTitle = false, typingIntro }) {
   const { user } = useAuth()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -269,6 +406,7 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
     queryClient.invalidateQueries({ queryKey: ['my-exercise-results'] })
     queryClient.invalidateQueries({ queryKey: ['activity-streak'] })
     queryClient.invalidateQueries({ queryKey: ['wpm-dashboard'] })
+    queryClient.invalidateQueries({ queryKey: ['typing-best'] })
   }, [queryClient])
   const [phase, setPhase] = useState('idle')
   const [trainingMode, setTrainingMode] = useState(false)
@@ -277,6 +415,7 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
   const [answers, setAnswers] = useState({})
   const [timeUp, setTimeUp] = useState(false)
   const [qcmResult, setQcmResult] = useState(null)
+  const [attempt, setAttempt] = useState(0)
   const answersRef = useRef({})
 
   const { data: exercise, isLoading } = useQuery({
@@ -289,6 +428,26 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
         questions: (data.questions ?? []).slice().sort((a, b) => a.order_index - b.order_index),
       }
     },
+  })
+
+  const isTypingExercise = exercise?.questions?.some((q) => q.type === 'dactylographie')
+
+  // Meilleure vitesse de l'apprenant sur cet exercice (écran d'accueil)
+  const { data: bestWpm = 0 } = useQuery({
+    queryKey: ['typing-best', exerciseId, user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('exercise_results')
+        .select('wpm')
+        .eq('exercise_id', exerciseId)
+        .eq('user_id', user.id)
+        .eq('result_type', 'dactylographie')
+        .not('wpm', 'is', null)
+        .order('wpm', { ascending: false })
+        .limit(1)
+      return data?.[0]?.wpm ?? 0
+    },
+    enabled: !!user?.id && !!isTypingExercise,
   })
 
   const submitQcm = useCallback(async (finalAnswers) => {
@@ -359,6 +518,14 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
     onComplete?.()
   }, [user?.id, exerciseId, onComplete, toast, refreshResults])
 
+  // Recommencer la frappe dans le même mode, sans repasser par l'accueil
+  // (le chrono repart de zéro : timer et zone de frappe sont remontés).
+  const restartTyping = () => {
+    setTimeUp(false)
+    setTimerStarted(false)
+    setAttempt((a) => a + 1)
+  }
+
   const handleRetry = () => {
     setPhase('idle')
     setTrainingMode(false)
@@ -378,12 +545,24 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
 
   /* ── IDLE ── */
   if (phase === 'idle') {
+    if (isTypingExercise) {
+      return (
+        <TypingIdle
+          exercise={exercise}
+          text={questions.find((q) => q.type === 'dactylographie')?.correct_answer ?? ''}
+          best={bestWpm}
+          hideTitle={hideTitle}
+          intro={typingIntro}
+          onStart={(training) => { setTrainingMode(training); setPhase('running') }}
+        />
+      )
+    }
     return (
       <ExerciseIdle
         exercise={exercise}
         questionCount={questions.length}
+        hideTitle={hideTitle}
         onStart={() => { setTrainingMode(false); setPhase('running') }}
-        onStartTraining={() => { setTrainingMode(true); setPhase('running') }}
       />
     )
   }
@@ -406,6 +585,8 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
         qcmResult={qcmResult}
         timeUp={timeUp}
         onRetry={handleRetry}
+        onContinue={onContinue}
+        continueLabel={continueLabel}
       />
     )
   }
@@ -418,6 +599,7 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
         {/* Timer uniquement en mode examen */}
         {!trainingMode && exercise.duration_seconds && (
           <ExerciseTimer
+            key={attempt}
             duration={exercise.duration_seconds}
             running={timerStarted}
             onTimeUp={handleTimeUp}
@@ -451,20 +633,20 @@ export default function ExerciseRunner({ exerciseId, onComplete }) {
       {/* Question courante */}
       <div key={currentQuestion?.id}>
         {isDactylo ? (
-          <div>
-            <p className="mb-1 text-sm text-muted-foreground">
-              Exercice de dactylographie
-            </p>
-            <p className="mb-4 text-base font-medium text-foreground">{currentQuestion.question}</p>
-            <TypingExercise
-              text={currentQuestion.correct_answer}
-              timeUp={timeUp}
-              onComplete={handleTypingComplete}
-              onStart={() => setTimerStarted(true)}
-              exerciseId={exerciseId}
-              userId={user?.id}
-            />
-          </div>
+          <TypingExercise
+            key={attempt}
+            text={currentQuestion.correct_answer}
+            timeUp={timeUp}
+            onComplete={handleTypingComplete}
+            onStart={() => setTimerStarted(true)}
+            onRetry={restartTyping}
+            onContinue={onContinue}
+            continueLabel={continueLabel}
+            exerciseId={exerciseId}
+            userId={user?.id}
+            layout={layoutFor(kbType)}
+            skipWarmup={attempt > 0}
+          />
         ) : currentQuestion?.type === 'qcm' ? (
           <div>
             <p className="mb-2 text-sm text-muted-foreground">
