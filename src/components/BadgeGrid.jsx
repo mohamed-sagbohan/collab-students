@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { Skeleton } from './Skeleton'
 import { cn } from '../lib/utils'
 
-function BadgeRow({ badge, earned, earnedAt }) {
+function BadgeRow({ badge, earned, earnedAt, courseCount }) {
   return (
     <li className="flex gap-3 py-3.5">
       <span
@@ -32,7 +32,7 @@ function BadgeRow({ badge, earned, earnedAt }) {
             {earned ? (
               <span className="inline-flex items-center gap-1 text-success">
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                Obtenu
+                Obtenu{courseCount > 1 ? ` · ${courseCount} cours` : ''}
               </span>
             ) : (
               'À débloquer'
@@ -78,7 +78,7 @@ export default function BadgeGrid() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('user_badges')
-        .select('badge_id, awarded_at')
+        .select('badge_id, awarded_at, course_id')
         .eq('user_id', user.id)
       if (error) throw error
       return data
@@ -97,6 +97,12 @@ export default function BadgeGrid() {
   }, {})
 
   const earnedCount = Object.keys(earnedMap).length
+
+  // Badges par cours (Diplômé, Atelier terminé…) : nombre de cours distincts
+  const coursesByBadge = earned.reduce((acc, ub) => {
+    if (ub.course_id) (acc[ub.badge_id] ??= new Set()).add(ub.course_id)
+    return acc
+  }, {})
 
   if (isLoading) {
     return (
@@ -137,6 +143,7 @@ export default function BadgeGrid() {
               badge={badge}
               earned={!!earnedMap[badge.id]}
               earnedAt={earnedMap[badge.id]}
+              courseCount={coursesByBadge[badge.id]?.size ?? 0}
             />
           ))}
         </ul>

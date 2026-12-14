@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Keyboard, Lock, Check, Play, RotateCcw, Trophy, X } from 'lucide-react'
+import { Keyboard, Lock, Check, Play, RotateCcw, Trophy, X, Award } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
 import { WORKSHOP_LEVELS, isMissingDifficulty } from '../../lib/workshop'
@@ -72,6 +72,22 @@ export default function TypingWorkshop({ courseId }) {
     enabled: !!user && ids.length > 0,
   })
 
+  // Badge « Atelier terminé » déjà obtenu pour ce cours (migration 047)
+  const { data: hasBadge = false } = useQuery({
+    queryKey: ['user-badges', 'workshop', courseId, user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('user_badges')
+        .select('id, badges!inner(slug)')
+        .eq('user_id', user.id)
+        .eq('course_id', courseId)
+        .eq('badges.slug', 'workshop_complete')
+        .limit(1)
+      return (data?.length ?? 0) > 0
+    },
+    enabled: !!user && levels.length > 0,
+  })
+
   // Lien direct (/cours/:id#atelier) depuis la page Résultats
   useEffect(() => {
     if (levels.length && window.location.hash === '#atelier') {
@@ -96,6 +112,7 @@ export default function TypingWorkshop({ courseId }) {
     })
   )
   const doneCount = levels.filter((lv) => stats[lv.id].done).length
+  const passedCount = levels.filter((lv) => stats[lv.id].bestAcc >= TARGET_ACCURACY).length
   const unlocked = (index) => index === 0 || stats[levels[index - 1].id].done
 
   const open = (id) => {
@@ -125,6 +142,44 @@ export default function TypingWorkshop({ courseId }) {
         validation des leçons.
       </p>
       <ProgressBar className="mt-4" value={doneCount} max={levels.length} label="Progression dans l’atelier de frappe" size="sm" />
+
+      {/* Objectif du badge */}
+      <div
+        className={cn(
+          'mt-4 flex items-start gap-3 rounded-lg border p-4',
+          hasBadge ? 'border-success/40 bg-success/5' : 'border-border bg-card'
+        )}
+        role="status"
+      >
+        <span
+          className={cn(
+            'flex h-9 w-9 shrink-0 items-center justify-center rounded-md border',
+            hasBadge ? 'border-success/40 text-success' : 'border-border bg-muted text-muted-foreground'
+          )}
+          aria-hidden="true"
+        >
+          <Award className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          {hasBadge ? (
+            <>
+              <p className="text-sm font-medium text-foreground">Badge « Atelier terminé » obtenu</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                Bravo, vous avez réussi les {levels.length} niveaux de cet atelier. Retrouvez-le dans « Mes badges ».
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-medium text-foreground">
+                Badge « Atelier terminé » · {passedCount} niveau{passedCount > 1 ? 'x' : ''} réussi{passedCount > 1 ? 's' : ''} sur {levels.length}
+              </p>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                Réussissez chaque niveau avec au moins {TARGET_ACCURACY} % de précision pour l’obtenir.
+              </p>
+            </>
+          )}
+        </div>
+      </div>
 
       <ol className="mt-5 grid gap-3 md:grid-cols-3">
         {levels.map((lv, i) => {

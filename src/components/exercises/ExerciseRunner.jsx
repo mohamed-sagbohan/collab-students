@@ -407,6 +407,7 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
     queryClient.invalidateQueries({ queryKey: ['activity-streak'] })
     queryClient.invalidateQueries({ queryKey: ['wpm-dashboard'] })
     queryClient.invalidateQueries({ queryKey: ['typing-best'] })
+    queryClient.invalidateQueries({ queryKey: ['user-badges'] })
   }, [queryClient])
   const [phase, setPhase] = useState('idle')
   const [trainingMode, setTrainingMode] = useState(false)
