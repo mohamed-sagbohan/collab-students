@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, CheckCircle, ArrowRight, Flame, PlayCircle, AlertCircle, RefreshCw } from 'lucide-react'
+import { BookOpen, CheckCircle, ArrowRight, Flame, Play, AlertCircle, RefreshCw } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
@@ -113,12 +113,16 @@ export default function StudentDashboard() {
         supabase.from('progress').select('lesson_id, completed').eq('user_id', user.id),
       ])
       const doneSet = new Set((progRes.data ?? []).filter((p) => p.completed).map((p) => p.lesson_id))
-      const nextLesson = (lessonsRes.data ?? []).find((l) => !doneSet.has(l.id)) ?? null
+      const lessons = lessonsRes.data ?? []
+      const nextLesson = lessons.find((l) => !doneSet.has(l.id)) ?? null
+      const nextIndex = nextLesson ? lessons.findIndex((l) => l.id === nextLesson.id) + 1 : lessons.length
 
       return {
         courseId,
         courseTitle: last.lessons.courses?.title,
         nextLesson, // null = cours terminé
+        nextIndex,
+        lessonTotal: lessons.length,
       }
     },
     enabled: !!user,
@@ -129,19 +133,26 @@ export default function StudentDashboard() {
   const completed = stats?.completed ?? 0
   const pct = total ? Math.round((completed / total) * 100) : 0
 
+  const wpmValues = (wpmHistory ?? []).map((s) => s.wpm)
+  const wpmLast = wpmValues.length ? wpmValues[wpmValues.length - 1] : 0
+  const wpmAvg = wpmValues.length
+    ? Math.round(wpmValues.reduce((sum, v) => sum + v, 0) / wpmValues.length)
+    : 0
+  const wpmDelta = wpmValues.length > 1 ? wpmLast - wpmValues[0] : 0
+
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <OnboardingModal />
 
       {/* ── En-tête ───────────────────────────────────────────── */}
       <header className="border-b border-border pb-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-sm font-medium text-muted-foreground">Tableau de bord</p>
-            <h1 className="type-h1 mt-2">
+            <p className="eyebrow">Tableau de bord</p>
+            <h1 className="type-h1 mt-3">
               {greeting}{firstName ? `, ${firstName}` : ''}.
             </h1>
-            <p className="mt-2 max-w-lg text-base leading-relaxed text-muted-foreground">
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">
               Reprenez votre parcours, consultez votre progression et choisissez la prochaine leçon.
             </p>
           </div>
@@ -176,136 +187,167 @@ export default function StudentDashboard() {
         </div>
       )}
 
-      {/* ── Reprendre ─────────────────────────────────────────── */}
+      {/* ── Reprendre : l'action utile passe avant les chiffres ── */}
       {resume && (
         <section aria-labelledby="reprise" className="mt-8">
-          <h2 id="reprise" className="text-sm font-medium text-muted-foreground">
-            Reprendre
-          </h2>
           <Link
             to={
               resume.nextLesson
                 ? `/cours/${resume.courseId}/lecons/${resume.nextLesson.id}`
                 : '/cours'
             }
-            className="group mt-3 flex items-center gap-4 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/40"
+            className="group block rounded-lg border border-primary/25 bg-primary/[0.04] p-5 transition-colors hover:border-primary/45 hover:bg-primary/[0.07] sm:p-7"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
-              <PlayCircle className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm text-muted-foreground">
-                {resume.nextLesson ? 'Continuer là où vous en étiez' : 'Cours terminé'}
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Play className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="mt-1 block truncate text-base font-medium text-foreground">
-                {resume.courseTitle}
+
+              <div className="min-w-0 flex-1">
+                <p id="reprise" className="text-sm text-muted-foreground">
+                  {resume.nextLesson ? 'Reprendre où vous en étiez' : 'Cours terminé'}
+                </p>
+                <p className="type-h3 mt-1.5 truncate text-foreground">{resume.courseTitle}</p>
+                <p className="mt-1 truncate text-sm text-muted-foreground">
+                  {resume.nextLesson
+                    ? `Prochaine leçon : ${resume.nextLesson.title}`
+                    : 'Choisissez votre prochain cours dans le catalogue.'}
+                </p>
+                {resume.nextLesson && resume.lessonTotal > 0 && (
+                  <p className="mt-2 text-sm tabular-nums text-muted-foreground">
+                    Leçon {resume.nextIndex} sur {resume.lessonTotal}
+                  </p>
+                )}
+              </div>
+
+              <span className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors group-hover:bg-primary-hover sm:self-center">
+                {resume.nextLesson ? 'Continuer' : 'Voir les cours'}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span className="mt-1 block truncate text-sm text-muted-foreground">
-                {resume.nextLesson
-                  ? `Prochaine leçon : ${resume.nextLesson.title}`
-                  : 'Choisissez votre prochain cours dans le catalogue.'}
-              </span>
-            </span>
-            <ArrowRight
-              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+            </div>
           </Link>
         </section>
       )}
 
-      {/* ── Progression ───────────────────────────────────────── */}
-      <section aria-labelledby="progression" className="mt-8">
-        <h2 id="progression" className="text-sm font-medium text-muted-foreground">
-          Progression
-        </h2>
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0 space-y-6">
+          {/* ── Progression ─────────────────────────────────────── */}
+          <section aria-labelledby="progression">
+            {isLoading ? (
+              <Skeleton className="h-44 w-full" />
+            ) : (
+              <div className="rounded-lg border border-border bg-card">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4">
+                  <h2 id="progression" className="type-h3">
+                    Progression
+                  </h2>
+                  <p className="text-sm tabular-nums text-muted-foreground">
+                    {completed} sur {total} leçon{total > 1 ? 's' : ''}
+                  </p>
+                </div>
 
-        {isLoading ? (
-          <Skeleton className="mt-3 h-40 w-full" />
-        ) : (
-          <div className="mt-3 rounded-lg border border-border bg-card">
-            <dl className="grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <div className="flex items-baseline justify-between gap-4 px-4 py-4 sm:block sm:px-6 sm:py-5">
-                <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Leçons au programme</span>
-                </dt>
-                <dd className="text-2xl font-semibold tabular-nums sm:mt-2">{total}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 px-4 py-4 sm:block sm:px-6 sm:py-5">
-                <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Terminées</span>
-                </dt>
-                <dd className="text-2xl font-semibold tabular-nums text-success sm:mt-2">{completed}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 px-4 py-4 sm:block sm:px-6 sm:py-5">
-                <dt className="text-sm text-muted-foreground">Progression</dt>
-                <dd className="text-2xl font-semibold tabular-nums sm:mt-2">{pct}%</dd>
-              </div>
-            </dl>
+                <dl className="grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:block">
+                    <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Leçons au programme</span>
+                    </dt>
+                    <dd className="text-2xl font-semibold tabular-nums sm:mt-2">{total}</dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:block">
+                    <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Terminées</span>
+                    </dt>
+                    <dd className="text-2xl font-semibold tabular-nums text-success sm:mt-2">{completed}</dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:block">
+                    <dt className="text-sm text-muted-foreground">Progression</dt>
+                    <dd className="text-2xl font-semibold tabular-nums sm:mt-2">{pct}%</dd>
+                  </div>
+                </dl>
 
-            <div className="border-t border-border px-4 py-4 sm:px-6">
-              <div className="flex items-baseline justify-between gap-4">
-                <p className="text-sm text-foreground">Parcours global</p>
-                <p className="text-sm tabular-nums text-muted-foreground">
-                  {completed} sur {total} leçon{total > 1 ? 's' : ''}
+                <div className="border-t border-border px-5 py-4">
+                  <ProgressBar
+                    value={completed}
+                    max={total || 1}
+                    label="Progression globale du parcours"
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* ── Première leçon ──────────────────────────────────── */}
+          {!isLoading && !isError && completed === 0 && (
+            <section aria-labelledby="premiere-lecon" className="rounded-lg border border-border bg-card p-6 sm:p-8">
+              <h2 id="premiere-lecon" className="type-h2">
+                Votre première leçon
+              </h2>
+              <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
+                Le catalogue commence par les gestes de base : allumer un ordinateur, utiliser la
+                souris, retrouver un fichier. Choisissez un cours pour démarrer.
+              </p>
+              <Link to="/cours" className={cn(buttonVariants({ size: 'md' }), 'mt-5')}>
+                Explorer les cours
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </section>
+          )}
+
+          {/* ── Dactylographie ──────────────────────────────────── */}
+          {wpmHistory?.length > 0 && (
+            <section aria-labelledby="dactylographie" className="rounded-lg border border-border bg-card p-5 sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="dactylographie" className="type-h3">
+                  Vitesse de frappe
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {wpmHistory.length} session{wpmHistory.length > 1 ? 's' : ''}
                 </p>
               </div>
-              <ProgressBar
-                className="mt-2"
-                value={completed}
-                max={total || 1}
-                label="Progression globale du parcours"
-              />
-            </div>
-          </div>
-        )}
-      </section>
 
-      {/* ── Première leçon ────────────────────────────────────── */}
-      {!isLoading && !isError && completed === 0 && (
-        <section aria-labelledby="premiere-lecon" className="mt-8 rounded-lg border border-dashed border-border bg-card p-6 sm:p-8">
-          <h2 id="premiere-lecon" className="type-h2">
-            Votre première leçon
-          </h2>
-          <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
-            Le catalogue commence par les gestes de base : allumer un ordinateur, utiliser la
-            souris, retrouver un fichier. Choisissez un cours pour démarrer.
-          </p>
-          <Link to="/cours" className={cn(buttonVariants({ size: 'md' }), 'mt-5')}>
-            Explorer les cours
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </section>
-      )}
+              <div className="mt-5 grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                <BarChart
+                  data={wpmHistory.map((s) => ({ label: '', values: [s.wpm] }))}
+                  highlightLast
+                  ariaLabel="Progression en dactylographie, en mots par minute, de la plus ancienne à la plus récente session"
+                />
 
-      {/* ── Dactylographie ────────────────────────────────────── */}
-      {wpmHistory?.length > 0 && (
-        <section aria-labelledby="dactylographie" className="mt-8 rounded-lg border border-border bg-card p-4 sm:p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="dactylographie" className="type-h3">
-              Vitesse de frappe
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {wpmHistory.length} session{wpmHistory.length > 1 ? 's' : ''}
-            </p>
-          </div>
-          <BarChart
-            data={wpmHistory.map((s) => ({ label: '', values: [s.wpm] }))}
-            highlightLast
-            ariaLabel="Progression en dactylographie, en mots par minute, de la plus ancienne à la plus récente session"
-          />
-          <p className="mt-2 text-center text-sm text-muted-foreground">
-            De la plus ancienne à la plus récente · mots par minute
-          </p>
-        </section>
-      )}
+                <dl className="flex items-end gap-8 sm:flex-col sm:items-end sm:gap-4">
+                  <div className="text-right">
+                    <dt className="text-sm text-muted-foreground">Dernière</dt>
+                    <dd className="text-2xl font-semibold tabular-nums">
+                      {wpmLast}
+                      <span className="ml-1 text-sm font-normal text-muted-foreground">mots/min</span>
+                    </dd>
+                  </div>
+                  <div className="text-right">
+                    <dt className="text-sm text-muted-foreground">Moyenne</dt>
+                    <dd className="text-lg font-medium tabular-nums text-muted-foreground">{wpmAvg}</dd>
+                  </div>
+                </dl>
+              </div>
 
-      {/* ── Badges ────────────────────────────────────────────── */}
-      <section className="mt-10 border-t border-border pt-8">
+              <p className="mt-3 text-sm text-muted-foreground">
+                De la plus ancienne à la plus récente
+                {wpmDelta !== 0 && (
+                  <>
+                    {' · '}
+                    <span className={wpmDelta > 0 ? 'text-success' : 'text-foreground'}>
+                      {Math.abs(wpmDelta)} mots/min {wpmDelta > 0 ? 'de plus' : 'de moins'} depuis la
+                      première session
+                    </span>
+                  </>
+                )}
+              </p>
+            </section>
+          )}
+        </div>
+
+        {/* ── Rail : badges ─────────────────────────────────────── */}
         <BadgeGrid />
-      </section>
+      </div>
     </div>
   )
 }

@@ -3,15 +3,15 @@ import { cn } from '@/lib/utils'
 /** État vide réutilisable — icône + titre + description + action optionnelle. */
 export function EmptyState({ icon: Icon, title, description, action, className }) {
   return (
-    <div className={cn('bg-card rounded-lg border border-dashed border-border p-10 sm:p-12 text-center', className)}>
+    <div className={cn('rounded-lg border border-border bg-card p-8 text-center sm:p-10', className)}>
       {Icon && (
-        <div className="w-14 h-14 bg-muted border border-border rounded-lg flex items-center justify-center mx-auto mb-5">
-          <Icon className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
-        </div>
+        <span className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
+          <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        </span>
       )}
-      <p className="type-h3 text-foreground mb-1">{title}</p>
+      <p className="type-h3 text-foreground">{title}</p>
       {description && (
-        <p className="type-small text-muted-foreground max-w-sm mx-auto">{description}</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>
       )}
       {action && <div className="mt-5">{action}</div>}
     </div>

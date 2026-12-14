@@ -39,17 +39,16 @@ export default function Navbar() {
           aria-label="LearnIT — tableau de bord"
           className="flex min-h-11 shrink-0 items-center gap-2.5"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card">
+          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="hidden text-lg font-semibold tracking-tight sm:block">LearnIT</span>
+          <span className="text-lg font-semibold tracking-tight">LearnIT</span>
         </Link>
 
         {/* Navigation principale */}
-        <nav aria-label="Navigation principale" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Navigation principale" className="hidden h-16 items-stretch md:flex">
           <NavItem to="/dashboard" icon={LayoutDashboard} label="Tableau de bord" />
           <NavItem to="/cours" icon={BookOpen} label="Cours" />
-          <NavItem to="/resultats" icon={ClipboardList} label="Résultats" />
           <NavItem to="/resultats" icon={ClipboardList} label="Résultats" />
         </nav>
 

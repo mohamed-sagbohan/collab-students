@@ -165,10 +165,10 @@ export default function Landing() {
         <section className="border-b border-border">
           <div className="container-page grid gap-12 py-14 sm:py-20 lg:grid-cols-[1fr_21rem] lg:gap-20 lg:py-24">
             <Reveal>
-              <p className="text-sm font-medium text-muted-foreground">
+              <p className="eyebrow">
                 Formation gratuite · Initiation à l’informatique
               </p>
-              <h1 className="type-display mt-4 max-w-2xl">
+              <h1 className="type-display mt-5 max-w-2xl">
                 L’informatique, expliquée depuis le début.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground">
@@ -196,7 +196,7 @@ export default function Landing() {
             </Reveal>
 
             <aside aria-labelledby="hero-resultats" className="border-t border-border pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-              <h2 id="hero-resultats" className="text-sm font-medium text-foreground">
+              <h2 id="hero-resultats" className="eyebrow">
                 À la fin, vous saurez
               </h2>
               <ul className="mt-4 divide-y divide-border border-y border-border">
@@ -229,17 +229,50 @@ export default function Landing() {
                 className={cn('py-6 sm:py-8', index > 0 && 'border-l border-border pl-6 sm:pl-10')}
               >
                 <dt className="text-sm text-muted-foreground">{stat.label}</dt>
-                <dd className="mt-1 text-2xl font-semibold tabular-nums sm:text-[2rem]">{stat.value}</dd>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums sm:text-4xl">{stat.value}</dd>
               </div>
             ))}
           </Reveal>
+        </section>
+
+        {/* ── APERÇU RÉEL DE L'INTERFACE ───────────────────────── */}
+        <section id="apercu" className="scroll-mt-8 border-b border-border bg-card">
+          <div className="container-page py-14 sm:py-20">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+              <div>
+                <p className="eyebrow">L’interface</p>
+                <h2 className="type-h1 mt-3 max-w-xl">
+                  Une page qui dit toujours quoi faire ensuite.
+                </h2>
+              </div>
+              <p className="max-w-md text-base leading-relaxed text-muted-foreground">
+                La leçon à reprendre passe avant les chiffres, la progression est lisible d’un
+                coup d’œil et la vitesse de frappe est suivie session après session.
+              </p>
+            </div>
+
+            <figure className="mt-10">
+              <img
+                src="/captures/tableau-de-bord.webp"
+                alt="Tableau de bord LearnIT : carte « Reprendre où vous en étiez » avec la prochaine leçon, progression de 4 leçons sur 42, série de 3 jours, courbe de vitesse de frappe et liste des badges."
+                width="1200"
+                height="856"
+                loading="lazy"
+                decoding="async"
+                className="w-full rounded-lg border border-border"
+              />
+              <figcaption className="mt-3 text-sm text-muted-foreground">
+                Le tableau de bord, tel qu’il apparaît après quelques leçons.
+              </figcaption>
+            </figure>
+          </div>
         </section>
 
         {/* ── MÉTHODE ──────────────────────────────────────────── */}
         <section id="methode" className="scroll-mt-8 border-b border-border">
           <div className="container-page grid gap-10 py-14 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">La méthode</p>
+              <p className="eyebrow">La méthode</p>
               <h2 className="type-h1 mt-2 max-w-sm">Des leçons courtes, concrètes, corrigées.</h2>
               <p className="mt-4 max-w-sm text-base leading-relaxed text-muted-foreground">
                 LearnIT ne remplace pas un cours en présentiel. C’est un point de départ
@@ -273,14 +306,14 @@ export default function Landing() {
           <div className="container-page py-14 sm:py-20">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Le programme</p>
+                <p className="eyebrow">Le programme</p>
                 <h2 className="type-h1 mt-2">Le programme, dans un ordre explicite.</h2>
                 <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">
                   Créez un compte gratuit pour ouvrir un cours et suivre votre progression.
                   Chaque cours indique son nombre de leçons et son contenu réel.
                 </p>
               </div>
-                          {countsReady && (
+              {countsReady && (
                 <p className="shrink-0 text-sm text-muted-foreground">
                   {courseCount} cours · {lessonCount} leçons
                 </p>
@@ -357,7 +390,7 @@ export default function Landing() {
         <section id="gratuite" className="scroll-mt-8 border-b border-border">
           <div className="container-page grid gap-10 py-14 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Gratuité</p>
+              <p className="eyebrow">Gratuité</p>
               <h2 className="type-h1 mt-2 max-w-sm">Gratuit, et dit franchement.</h2>
             </div>
             <div className="max-w-xl space-y-5 text-base leading-relaxed text-foreground">
@@ -395,7 +428,7 @@ export default function Landing() {
         <section id="questions" className="scroll-mt-8 border-b border-border">
           <div className="container-page grid gap-10 py-14 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Questions fréquentes</p>
+              <p className="eyebrow">Questions fréquentes</p>
               <h2 className="type-h1 mt-2 max-w-sm">Avant de commencer.</h2>
               <p className="mt-4 max-w-sm text-base leading-relaxed text-muted-foreground">
                 Une autre question ? L’équipe répond via la messagerie du site, une fois le
@@ -426,7 +459,7 @@ export default function Landing() {
         <section className="bg-card">
           <div className="container-page flex flex-col gap-8 py-14 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Premier cours</p>
+              <p className="eyebrow">Premier cours</p>
               <h2 className="type-h1 mt-2 max-w-xl">
                 Tout commence par allumer un ordinateur.
               </h2>

@@ -27,7 +27,7 @@ Ce que le système interdit :
 
 | Rôle | Token | Clair | Sombre | Usage |
 |---|---|---|---|---|
-| Papier | `--background` | `#F6F3EE` | `#14120F` | Fond de page |
+| Papier | `--background` | `#F3EFE7` | `#14120F` | Fond de page |
 | Surface | `--card` | `#FFFFFF` | `#1C1A16` | Cartes, panneaux, dialogues |
 | Encre | `--foreground` | `#1C1A17` | `#F2EEE7` | Texte principal |
 | Encre secondaire | `--muted-foreground` | `#5B564D` | `#B4ADA4` | Texte courant, légendes |
@@ -43,10 +43,11 @@ Ce que le système interdit :
 
 | Couple | Ratio | Niveau |
 |---|---|---|
-| Encre sur papier | 15,69:1 | AAA |
-| Encre secondaire sur papier | 6,58:1 | AA (AAA en grand texte) |
-| Accent sur papier | 6,99:1 | AA / AAA grand texte |
+| Encre sur papier | 15,14:1 | AAA |
+| Encre secondaire sur papier | 6,35:1 | AA (AAA en grand texte) |
+| Accent sur papier | 6,74:1 | AA / AAA grand texte |
 | Blanc sur accent | 7,73:1 | AAA |
+| Accent sur surface | 7,73:1 | AAA |
 | Succès sur surface | 7,59:1 | AAA |
 | Avertissement sur surface | 7,41:1 | AAA |
 | Erreur sur surface | 8,15:1 | AAA |
@@ -72,13 +73,20 @@ Le monospace est réservé au code et aux identifiants.
 
 | Rôle | Classe | Taille | Graisse | Interligne |
 |---|---|---|---|---|
-| Display | `.type-display` | 40–56 px (fluide) | 600 | 1,04 |
-| Titre 1 | `.type-h1` | 28–32 px | 600 | 1,12 |
+| Display | `.type-display` | 44–60 px (fluide) | 600 | 1,02 |
+| Titre 1 | `.type-h1` | 30–36 px | 600 | 1,10 |
 | Titre 2 | `.type-h2` | 24 px | 600 | 1,22 |
 | Titre 3 | `.type-h3` | 18 px | 600 | 1,35 |
 | Corps | `.type-body` | 16 px | 400 | 1,60 |
 | Petit | `.type-small` | 14 px | 400 | 1,50 |
 | Légende | `.type-caption` | 14 px | 400 | 1,45 + couleur secondaire |
+| Surtitre | `.eyebrow` | 14 px | 500 | 1,30 + capitales espacées |
+
+Le surtitre `.eyebrow` remplace l'ancienne pastille colorée : petites capitales
+espacées (`letter-spacing: 0,09em`) en encre secondaire. Il ouvre chaque section et
+chaque écran, ce qui donne un repère de lecture stable sans ajouter de poids visuel.
+L'écart entre le titre d'écran (30–36 px) et le corps (16 px) porte la hiérarchie :
+c'est lui qui donne à la page son point d'entrée.
 
 Aucune taille de 10 ou 12 px n'est utilisée pour une information utile.
 Les titres sont en 600, jamais en 800 : l'écart avec le corps reste lisible sans crier.
@@ -201,7 +209,7 @@ Planche locale : `http://127.0.0.1:5199/design-system` (route incluse uniquement
 | Mesure | Résultat |
 |---|---|
 | Familles de police | **1** (+ monospace pour le code) |
-| Tailles distinctes | **6** : 14, 16, 18, 24, 32, 56 px |
+| Tailles distinctes | **6** : 14, 16, 18, 24, 36, 60 px |
 | Graisses | **3** : 400, 500, 600 |
 | Dégradés | **0** |
 | Flous de verre (`backdrop-filter`) | **0** |
@@ -211,7 +219,7 @@ Planche locale : `http://127.0.0.1:5199/design-system` (route incluse uniquement
 | Lighthouse accessibilité (planche) | **100/100** |
 | Contraste texte courant | **6,58:1** |
 | Thème par défaut | **clair** |
-| `theme-color` en clair / sombre | `#f6f3ee` / `#14120f` |
+| `theme-color` en clair / sombre | `#f3efe7` / `#14120f` |
 
 ---
 

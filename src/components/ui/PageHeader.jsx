@@ -11,7 +11,7 @@ export function PageHeader({ eyebrow, eyebrowIcon: Icon, title, description, act
     <>
       <div>
         {eyebrow && (
-          <p className="mb-2 flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <p className="eyebrow mb-2 flex items-center gap-2">
             {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
             {eyebrow}
           </p>

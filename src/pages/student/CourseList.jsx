@@ -84,9 +84,9 @@ export default function CourseList() {
   }, [courses])
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <header className="border-b border-border pb-8">
-        <p className="text-sm font-medium text-muted-foreground">Catalogue</p>
+        <p className="eyebrow">Catalogue</p>
         <h1 className="type-h1 mt-2">Les cours</h1>
         <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
           Les cours sont classés dans l’ordre conseillé : le premier ne suppose aucune
@@ -206,7 +206,7 @@ export default function CourseList() {
               <li key={course.id} className="border-b border-border">
                 <Link
                   to={`/cours/${course.id}`}
-                  className="group grid gap-3 py-6 transition-colors sm:grid-cols-[2.5rem_1fr_auto] sm:items-start sm:gap-6"
+                  className="group -mx-3 grid gap-3 rounded-lg px-3 py-6 transition-colors hover:bg-muted/40 sm:grid-cols-[2.5rem_1fr_auto] sm:items-start sm:gap-6"
                 >
                   <span className="hidden pt-0.5 text-sm tabular-nums text-muted-foreground sm:block">
                     {String(index + 1).padStart(2, '0')}
@@ -225,7 +225,7 @@ export default function CourseList() {
                         )}
                       >
                         {finished && <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />}
-                        {finished ? 'Terminé' : done > 0 ? `En cours · ${pct} %` : 'Nouveau'}
+                        {finished ? 'Terminé' : done > 0 ? 'En cours' : 'Nouveau'}
                       </span>
                     </span>
 
@@ -240,7 +240,7 @@ export default function CourseList() {
                     )}
 
                     {done > 0 && !finished && (
-                      <span className="mt-4 block max-w-sm">
+                      <span className="mt-4 block max-w-2xl">
                         <span className="flex items-baseline justify-between gap-4 text-sm text-muted-foreground">
                           <span>
                             {done} sur {count} terminée{done > 1 ? 's' : ''}

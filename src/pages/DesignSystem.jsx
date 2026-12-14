@@ -17,7 +17,7 @@ import { StatusBadge } from '../components/ui/StatusBadge'
 import { ThemeToggle } from '../components/ThemeToggle'
 
 const PALETTE = [
-  { name: 'Papier', token: '--background', value: '#F6F3EE', use: 'Fond de page', dark: false },
+  { name: 'Papier', token: '--background', value: '#F3EFE7', use: 'Fond de page', dark: false },
   { name: 'Surface', token: '--card', value: '#FFFFFF', use: 'Cartes, panneaux', dark: false },
   { name: 'Encre', token: '--foreground', value: '#1C1A17', use: 'Texte principal — 15,7:1', dark: true },
   { name: 'Encre secondaire', token: '--muted-foreground', value: '#5B564D', use: 'Texte courant — 6,6:1', dark: true },

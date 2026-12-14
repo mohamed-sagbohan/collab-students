@@ -10,14 +10,16 @@ import { cn } from '@/lib/utils'
  * Toutes les cibles font au moins 44 px de haut.
  */
 const BASE = {
-  tab: 'inline-flex items-center gap-2 px-3 min-h-11 rounded-md text-sm font-medium transition-colors',
+  tab: 'relative inline-flex min-h-11 items-center gap-2 px-3 whitespace-nowrap text-sm font-medium transition-colors',
   pill: 'flex items-center gap-3 px-3 min-h-11 rounded-md text-sm font-medium border border-transparent transition-colors',
   bottom:
     'flex flex-col items-center justify-center gap-1 flex-1 min-h-11 min-w-11 py-1.5 rounded-md text-xs font-medium transition-colors',
 }
 
+/* `tab` : l'état actif est porté par un filet d'accent sous l'onglet, pas
+   par une pastille teintée — le repère reste net sur le papier. */
 const ACTIVE = {
-  tab: 'bg-primary/10 text-primary',
+  tab: 'text-primary after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-primary',
   pill: 'bg-primary/10 text-primary border-primary/20',
   bottom: 'text-primary',
 }

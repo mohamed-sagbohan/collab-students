@@ -17,6 +17,9 @@ const FILLS = {
  * - `highlightLast` : dernière barre pleine, les autres atténuées (historique WPM)
  * - Tooltips accessibles : chaque groupe est focusable avec un <title>,
  *   et un résumé textuel masqué accompagne le graphique.
+ *
+ * Le SVG garde une hauteur fixe : sans cela, un graphique à peu de barres
+ * est étiré à la largeur du conteneur et les barres deviennent énormes.
  */
 export function BarChart({
   data = [],
@@ -43,7 +46,7 @@ export function BarChart({
 
   return (
     <figure className={cn('m-0', className)}>
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label={ariaLabel} aria-hidden={ariaLabel ? undefined : true}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="mx-auto block h-40 w-full max-w-xl" role="img" aria-label={ariaLabel} aria-hidden={ariaLabel ? undefined : true}>
         {data.map((d, i) => {
           const x = PAD + i * (BAR_W + GAP)
           const isLast = i === data.length - 1
@@ -66,7 +69,7 @@ export function BarChart({
                     width={BAR_W}
                     height={h}
                     rx={3}
-                    className={cn(FILLS[variant] ?? FILLS.primary, dimmed && 'opacity-35')}
+                    className={dimmed ? 'fill-muted-foreground/40' : FILLS[variant] ?? FILLS.primary}
                   />
                 )
               })}

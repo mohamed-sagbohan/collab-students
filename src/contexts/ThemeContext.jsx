@@ -3,7 +3,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 const ThemeContext = createContext(null)
 
 const THEME_COLOR = {
-  light: '#f6f3ee',
+  light: '#f3efe7',
   dark: '#14120f',
 }
 

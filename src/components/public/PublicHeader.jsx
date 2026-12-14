@@ -27,7 +27,7 @@ export function PublicHeader() {
           aria-label="LearnIT — revenir à l'accueil"
           className="flex min-h-11 shrink-0 items-center gap-2.5"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card">
+          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </span>
           <span className="text-lg font-semibold tracking-tight">LearnIT</span>
@@ -52,16 +52,19 @@ export function PublicHeader() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
+        <div className="flex items-center gap-1 sm:gap-2">
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           <Link
             to="/login"
-            className="hidden h-11 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+            className="inline-flex h-11 items-center rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:px-3"
           >
             Connexion
           </Link>
           <Link to="/register" className={cn(buttonVariants({ size: 'sm' }), 'whitespace-nowrap')}>
-            Créer un compte
+            <span className="sm:hidden">S’inscrire</span>
+            <span className="hidden sm:inline">Créer un compte</span>
           </Link>
         </div>
       </div>

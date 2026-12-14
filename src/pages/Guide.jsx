@@ -161,7 +161,7 @@ export default function Guide() {
 
       <main id="main-content" className="flex-1" tabIndex={-1}>
         <section className="container-page pb-10 pt-14 sm:pb-12 sm:pt-20">
-          <p className="mb-4 text-sm font-medium text-muted-foreground">Guide d'utilisation</p>
+          <p className="eyebrow mb-4">Guide d'utilisation</p>
           <h1 className="type-h1 max-w-3xl text-foreground">Bien démarrer sur LearnIT</h1>
           <p className="prose-width mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
             De la création de votre compte à votre premier certificat : suivez ces
@@ -197,7 +197,7 @@ export default function Guide() {
           {SECTIONS.map(({ id, icon: Icon, title, intro, steps, tip, shot }, i) => (
             <section key={id} id={id} className="scroll-mt-24 border-t border-border py-10">
               <Reveal>
-                <p className="mb-2 text-sm font-medium text-muted-foreground">
+                <p className="eyebrow mb-2">
                   Étape {i + 1} sur {SECTIONS.length}
                 </p>
                 <h2 className="type-h2 mb-3 flex items-center gap-3 text-foreground">
@@ -240,7 +240,7 @@ export default function Guide() {
         {/* ── CTA final ── */}
         <section className="container-page pb-16 pt-8 sm:pb-24">
           <div className="max-w-3xl border-t border-border pt-10">
-            <p className="mb-3 text-sm font-medium text-muted-foreground">Prêt à commencer</p>
+            <p className="eyebrow mb-3">Prêt à commencer</p>
             <h2 className="type-h2 mb-3 text-foreground">Prêt à vous lancer ?</h2>
             <p className="prose-width mb-6 text-base leading-relaxed text-muted-foreground">
               Vous savez maintenant tout ce qu'il faut. La première étape ne prend qu'une minute.

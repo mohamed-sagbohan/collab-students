@@ -14,7 +14,7 @@ export function InfoPage({ title, intro, updated, children }) {
       <main id="contenu">
         <header className="border-b border-border">
           <div className="container-page py-12 sm:py-16">
-            <p className="text-sm font-medium text-muted-foreground">LearnIT</p>
+            <p className="eyebrow">LearnIT</p>
             <h1 className="type-h1 mt-2 max-w-3xl">{title}</h1>
             {intro && (
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">

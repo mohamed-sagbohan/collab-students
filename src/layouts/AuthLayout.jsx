@@ -37,7 +37,7 @@ export default function AuthLayout() {
         <BrandMark />
 
         <div className="max-w-lg">
-          <p className="mb-4 text-sm font-medium text-muted-foreground">Plateforme gratuite</p>
+          <p className="eyebrow mb-4">Plateforme gratuite</p>
           <p className="type-h2 mb-8 text-foreground">
             Apprendre l'informatique,
             <br />
