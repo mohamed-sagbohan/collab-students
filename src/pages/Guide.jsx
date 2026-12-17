@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
   ArrowLeft, ArrowRight, UserPlus, LogIn, LayoutDashboard,
@@ -6,6 +7,7 @@ import {
 import { ThemeToggle } from '../components/ThemeToggle'
 import Reveal from '../components/Reveal'
 import { buttonVariants } from '../components/ui/Button'
+import { gsap, ScrollTrigger, useGSAP, useScrollRefresh } from '../lib/gsap'
 import { cn } from '../lib/utils'
 
 /* ────────────────────────────────────────────────────────────────
@@ -137,8 +139,40 @@ function Screenshot({ src, alt }) {
 
 /* ── Rendu ─────────────────────────────────────────────────── */
 export default function Guide() {
+  const root = useRef(null)
+  const stepsRef = useRef(null)
+  const [current, setCurrent] = useState(-1)
+  useScrollRefresh(stepsRef)
+
+  // Repère de lecture, pas décoration : il suit directement le défilement,
+  // y compris quand les animations sont réduites.
+  useGSAP(
+    () => {
+      gsap.fromTo(
+        '[data-progress]',
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: { trigger: stepsRef.current, start: 'top 50%', end: 'bottom 50%', scrub: true },
+        }
+      )
+      gsap.utils.toArray('[data-guide-step]').forEach((section, i) => {
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top 50%',
+          end: 'bottom 50%',
+          onEnter: () => setCurrent(i),
+          onEnterBack: () => setCurrent(i),
+          onLeaveBack: () => i === 0 && setCurrent(-1),
+        })
+      })
+    },
+    { scope: root }
+  )
+
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div ref={root} className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-50 border-b border-border bg-background">
         <div className="container-page flex h-16 items-center justify-between gap-3">
           <Link to="/" className="inline-flex min-h-11 shrink-0 items-center gap-2.5">
@@ -147,6 +181,11 @@ export default function Guide() {
             </span>
             <span className="text-base font-semibold text-foreground">LearnIT</span>
           </Link>
+          {current >= 0 && (
+            <p aria-hidden="true" className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground md:block">
+              Étape {current + 1} sur {SECTIONS.length} · {SECTIONS[current].title}
+            </p>
+          )}
           <div className="flex items-center gap-2 sm:gap-4">
             <ThemeToggle />
             <Link
@@ -159,6 +198,7 @@ export default function Guide() {
             </Link>
           </div>
         </div>
+        <div data-progress aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-primary" />
       </header>
 
       <main id="main-content" className="flex-1" tabIndex={-1}>
@@ -195,9 +235,9 @@ export default function Guide() {
         </nav>
 
         {/* ── Étapes ── */}
-        <div className="container-page pb-10">
+        <div ref={stepsRef} className="container-page pb-10">
           {SECTIONS.map(({ id, icon: Icon, title, intro, steps, tip, shot }, i) => (
-            <section key={id} id={id} className="scroll-mt-24 border-t border-border py-10">
+            <section key={id} id={id} data-guide-step className="scroll-mt-24 border-t border-border py-10">
               <Reveal>
                 <p className="eyebrow mb-2">
                   Étape {i + 1} sur {SECTIONS.length}

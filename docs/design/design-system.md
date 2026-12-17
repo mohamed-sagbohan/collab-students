@@ -15,7 +15,7 @@ La hiérarchie vient de la typographie et de l'espace, jamais de la couleur, de 
 Ce que le système interdit :
 
 - dégradés, halos, néons, verre dépoli, quadrillage décoratif ;
-- ombres lourdes, cartes qui se soulèvent, apparitions au scroll, confettis ;
+- ombres lourdes, cartes qui se soulèvent, confettis, effets de scroll purement décoratifs (voir § 5, « Récit au défilement ») ;
 - emojis utilisés comme icônes ;
 - plus d'une famille typographique, plus de six tailles ;
 - information portée par la couleur seule ;
@@ -120,7 +120,29 @@ Les titres sont en 600, jamais en 800 : l'écart avec le corps reste lisible san
 
 Une carte ne se déplace pas au survol. Un bouton ne change pas de taille au clic.
 Seul le changement de route utilise `.enter-fade`, pour accompagner la navigation.
-Aucun contenu n'apparaît au scroll, aucune animation ne tourne en boucle.
+Aucune animation ne tourne en boucle.
+
+### Récit au défilement (GSAP, décembre 2026)
+
+Décision du 17 décembre 2026 : l'accueil et le guide utilisent GSAP pour **raconter**, pas pour
+décorer. Cette règle remplace l'ancienne interdiction de tout effet au scroll. L'espace connecté
+reste sans récit au défilement.
+
+- Chaque scène montre ce que dit le texte voisin (ranger un fichier, corriger une réponse…).
+- Le texte porte l'information ; la scène est `aria-hidden` et son balisage décrit l'état final.
+- Scène fixe uniquement avec la variante `scrolly:` (≥ 1024 × 640 px, mouvement accepté),
+  en `position: sticky`. Ailleurs, les scènes restent dans le flux.
+- `prefers-reduced-motion` : aucune scène fixe, aucun mouvement, tout est affiché. Seule la barre
+  de progression du guide reste active, car elle indique une position.
+- Importer GSAP depuis `src/lib/gsap.js` seulement, et seulement dans des pages chargées en lazy.
+- Si `/captures/tableau-de-bord.webp` est refaite, remesurer les zones dans `InterfaceTour.jsx`.
+
+| Élément | Fichier |
+|---|---|
+| Visite du tableau de bord | `src/components/landing/InterfaceTour.jsx` |
+| La méthode en quatre scènes | `src/components/landing/MethodStory.jsx`, `methodScenes.jsx` |
+| Ordinateur qui s'allume | `src/components/landing/PowerOn.jsx` |
+| Progression de lecture | `src/pages/Guide.jsx` |
 
 ---
 

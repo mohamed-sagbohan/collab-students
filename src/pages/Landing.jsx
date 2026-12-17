@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Check, Plus, RefreshCw, Search } from 'lucide-react'
@@ -10,6 +10,10 @@ import { PublicFooter } from '../components/public/PublicFooter'
 import { Skeleton } from '../components/Skeleton'
 import Reveal from '../components/Reveal'
 import CourseSpotlight from '../components/public/CourseSpotlight'
+import InterfaceTour from '../components/landing/InterfaceTour'
+import MethodStory from '../components/landing/MethodStory'
+import PowerOn from '../components/landing/PowerOn'
+import { drawStroke, gsap, MEDIA, SplitText, useGSAP, useScrollRefresh } from '../lib/gsap'
 import { cn } from '../lib/utils'
 
 const OUTCOMES = [
@@ -35,7 +39,7 @@ const METHOD = [
   },
   {
     title: 'Aucun jargon supposé connu.',
-    text: 'Les termes techniques sont définis au moment où ils apparaissent. « Dossier », « navigateur » ou « pièce jointe » sont expliqués simplement.',
+    text: 'Les termes techniques sont définis au moment où ils apparaissent. « Dossier », « navigateur » ou « pièce jointe » sont expliqués simplement.',
   },
 ]
 
@@ -113,6 +117,34 @@ function ProgramSkeleton() {
 
 export default function Landing() {
   const { hash } = useLocation()
+  const mainRef = useRef(null)
+  const heroRef = useRef(null)
+  const firstHash = useRef(hash)
+  useScrollRefresh(mainRef)
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+      mm.add(MEDIA.motion, () => {
+        // Découpage par mots (et non par lignes) : insensible au chargement
+        // tardif de la police. Le titre est rendu intact une fois animé.
+        const split = SplitText.create('[data-hero-title]', {
+          type: 'words',
+          mask: 'words',
+          wordsClass: 'hero-word',
+        })
+        gsap
+          .timeline({ defaults: { ease: 'power3.out' } })
+          .from(split.words, { yPercent: 120, duration: 0.7, stagger: 0.07, onComplete: () => split.revert() }, 0)
+          .from('[data-hero-item]', { opacity: 0, y: 12, duration: 0.5, stagger: 0.08 }, 0.35)
+          .from('[data-outcome]', { opacity: 0, duration: 0.4, stagger: 0.12 }, 0.5)
+          .add(drawStroke('[data-outcome] svg path', { duration: 0.35, stagger: 0.12 }), 0.65)
+        return () => split.revert()
+      })
+    },
+    { scope: heroRef }
+  )
+
   const [programQuery, setProgramQuery] = useState('')
   const { data: program, isPending, isError, refetch } = useQuery({
     queryKey: ['public-program'],
@@ -130,7 +162,11 @@ export default function Landing() {
     const run = () => {
       const target = document.getElementById(id)
       if (target) {
-        target.scrollIntoView({ block: 'start' })
+        // Arrivée directe sur une ancre : saut immédiat, pour ne pas faire
+        // défiler toutes les scènes. Les clics du menu restent fluides.
+        const arriving = firstHash.current === hash
+        firstHash.current = null
+        target.scrollIntoView({ block: 'start', behavior: arriving ? 'instant' : 'auto' })
         return
       }
       if (attempts < 30) {
@@ -160,24 +196,24 @@ export default function Landing() {
       <SkipLink />
       <PublicHeader />
 
-      <main id="contenu">
+      <main id="contenu" ref={mainRef}>
         {/* ── HERO ─────────────────────────────────────────────── */}
-        <section className="border-b border-border">
+        <section ref={heroRef} className="border-b border-border">
           <div className="container-page grid gap-12 py-14 sm:py-20 lg:grid-cols-[1fr_21rem] lg:gap-20 lg:py-24">
-            <Reveal>
+            <div>
               <p className="eyebrow">
                 Formation gratuite · Initiation à l’informatique
               </p>
-              <h1 className="type-display mt-5 max-w-2xl">
+              <h1 data-hero-title className="type-display mt-5 max-w-2xl">
                 L’informatique, expliquée depuis le début.
               </h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground">
+              <p data-hero-item className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground">
                 Des cours courts et des exercices corrigés immédiatement, pour apprendre à
                 utiliser un ordinateur, écrire un document, envoyer un email et tenir un tableau.
                 Sans prérequis.
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div data-hero-item className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link to="/register" className={cn(buttonVariants({ size: 'lg' }), 'group w-full sm:w-auto')}>
                   Commencer gratuitement
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
@@ -190,10 +226,10 @@ export default function Landing() {
                 </a>
               </div>
 
-              <p className="mt-6 text-sm text-muted-foreground">
+              <p data-hero-item className="mt-6 text-sm text-muted-foreground">
                 Inscription sans carte bancaire. Aucune publicité, aucune revente de données.
               </p>
-            </Reveal>
+            </div>
 
             <aside aria-labelledby="hero-resultats" className="border-t border-border pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
               <h2 id="hero-resultats" className="eyebrow">
@@ -201,7 +237,7 @@ export default function Landing() {
               </h2>
               <ul className="mt-4 divide-y divide-border border-y border-border">
                 {OUTCOMES.map((outcome) => (
-                  <li key={outcome} className="flex items-start gap-3 py-3">
+                  <li key={outcome} data-outcome className="flex items-start gap-3 py-3">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="text-sm leading-relaxed text-foreground">{outcome}</span>
                   </li>
@@ -236,70 +272,10 @@ export default function Landing() {
         </section>
 
         {/* ── APERÇU RÉEL DE L'INTERFACE ───────────────────────── */}
-        <section id="apercu" className="scroll-mt-8 border-b border-border bg-card">
-          <div className="container-page py-14 sm:py-20">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
-              <div>
-                <p className="eyebrow">L’interface</p>
-                <h2 className="type-h1 mt-3 max-w-xl">
-                  Une page qui dit toujours quoi faire ensuite.
-                </h2>
-              </div>
-              <p className="max-w-md text-base leading-relaxed text-muted-foreground">
-                La leçon à reprendre passe avant les chiffres, la progression est lisible d’un
-                coup d’œil et la vitesse de frappe est suivie session après session.
-              </p>
-            </div>
-
-            <figure className="mt-10">
-              <img
-                src="/captures/tableau-de-bord.webp"
-                alt="Tableau de bord LearnIT : carte « Reprendre où vous en étiez » avec la prochaine leçon, progression de 4 leçons sur 42, série de 3 jours, courbe de vitesse de frappe et liste des badges."
-                width="1200"
-                height="856"
-                loading="lazy"
-                decoding="async"
-                className="w-full rounded-lg border border-border"
-              />
-              <figcaption className="mt-3 text-sm text-muted-foreground">
-                Le tableau de bord, tel qu’il apparaît après quelques leçons.
-              </figcaption>
-            </figure>
-          </div>
-        </section>
+        <InterfaceTour />
 
         {/* ── MÉTHODE ──────────────────────────────────────────── */}
-        <section id="methode" className="scroll-mt-8 border-b border-border">
-          <div className="container-page grid gap-10 py-14 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-            <div>
-              <p className="eyebrow">La méthode</p>
-              <h2 className="type-h1 mt-2 max-w-sm">Des leçons courtes, concrètes, corrigées.</h2>
-              <p className="mt-4 max-w-sm text-base leading-relaxed text-muted-foreground">
-                LearnIT ne remplace pas un cours en présentiel. C’est un point de départ
-                structuré, à suivre seul, avec des repères vérifiables.
-              </p>
-            </div>
-
-            <Reveal as="ol" className="border-t border-border">
-              {METHOD.map((item, index) => (
-                <li
-                  key={item.title}
-                  className="grid gap-2 border-b border-border py-6 sm:grid-cols-[3rem_1fr] sm:gap-6"
-                >
-                  <span className="text-sm tabular-nums text-muted-foreground">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <div>
-                    <h3 className="type-h3">{item.title}</h3>
-                    <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                      {item.text}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </Reveal>
-          </div>
-        </section>
+        <MethodStory items={METHOD} />
 
         {/* ── PROGRAMME ────────────────────────────────────────── */}
         <section id="programme" className="scroll-mt-8 border-b border-border bg-card">
@@ -457,7 +433,7 @@ export default function Landing() {
 
         {/* ── DERNIER PAS ──────────────────────────────────────── */}
         <section className="bg-card">
-          <div className="container-page flex flex-col gap-8 py-14 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
+          <div className="container-page flex flex-col gap-12 py-14 sm:py-20 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="eyebrow">Premier cours</p>
               <h2 className="type-h1 mt-2 max-w-xl">
@@ -467,19 +443,20 @@ export default function Landing() {
                 Créez un compte gratuit pour ouvrir le premier cours et enregistrer votre
                 progression dès la première leçon.
               </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link to="/register" className={cn(buttonVariants({ size: 'lg' }), 'group w-full sm:w-auto')}>
+                  Créer mon compte
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/login"
+                  className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full sm:w-auto')}
+                >
+                  J’ai déjà un compte
+                </Link>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-              <Link to="/register" className={cn(buttonVariants({ size: 'lg' }), 'group w-full sm:w-auto')}>
-                Créer mon compte
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
-              </Link>
-              <Link
-                to="/login"
-                className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full sm:w-auto')}
-              >
-                J’ai déjà un compte
-              </Link>
-            </div>
+            <PowerOn className="h-auto w-full max-w-xs shrink-0 lg:max-w-sm" />
           </div>
         </section>
       </main>

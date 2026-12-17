@@ -3,6 +3,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Scènes fixes pilotées par le défilement : grand écran, hauteur suffisante
+   et mouvement accepté. Même requête que MEDIA.scrolly dans lib/gsap.js. */
+@custom-variant scrolly {
+  @media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+    @slot;
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════
    LEARNIT — DESIGN SYSTEM « PAPIER & ENCRE »
    Une seule famille, un seul accent, un seul rayon, une seule ombre.
@@ -227,6 +235,13 @@ html {
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--muted-foreground);
+}
+
+/* Masque des mots du titre d'accueil (SplitText) : la marge interne évite
+   de rogner les jambages (p, q) avec l'interligne serré du display. */
+.hero-word-mask {
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
 }
 
 /* ── GRILLE ET RYTHME ───────────────────────────────────────────
