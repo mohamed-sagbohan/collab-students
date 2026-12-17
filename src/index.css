@@ -208,6 +208,9 @@ html {
    Ce qui est posé sur la page a une tranche ; ce qui se remplit est creusé.
    `:where` garde une spécificité nulle : toute classe utilitaire l'emporte. */
 @layer base {
+  /* Tailwind 4 laisse la flèche sur les boutons : on rétablit la main. */
+  :where(button, [role='button'], summary, select, label:has(input)):where(:not(:disabled)) { cursor: pointer; }
+  :where(button, select):disabled { cursor: not-allowed; }
   :where(.bg-card.border.rounded-lg:not(header, button, a, input, select, textarea, label)) {
     box-shadow: var(--surface-shadow);
   }

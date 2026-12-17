@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { MessageCircle, X, Phone, Video } from 'lucide-react'
+import { MessageCircle, X } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../ui/Toast'
-import { useCallContext } from '../calls/callContext'
+import CallButtons from '../calls/CallButtons'
+import { NOBODY_ONLINE, useCallSupport } from '../calls/useCallSupport'
 import ChatThread from './ChatThread'
 import {
   useMyConversation,
@@ -124,8 +125,8 @@ function ChatWidgetInner() {
     [online]
   )
 
-  const { call: activeCall, startCall } = useCallContext()
-  const canCall = staffOnline && activeCall.status === 'idle' && !!conversationId
+  const [callRefused, setCallRefused] = useState(false)
+  const callSupport = useCallSupport({ conversationId, staffOnline, onNobody: () => setCallRefused(true) })
 
   // Les messages ne sont chargés qu'à partir de la première ouverture.
   const { messages, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } = useChatMessages(
@@ -276,26 +277,12 @@ function ChatWidgetInner() {
                 {staffOnline ? 'Un membre de l’équipe est en ligne' : 'Nous vous répondrons dès que possible'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => startCall({ conversationId, callType: 'audio', peerName: 'Support LearnIT' })}
-              disabled={!canCall}
-              aria-label="Appel audio avec le support"
-              title={staffOnline ? 'Appel audio' : 'Aucun membre de l’équipe en ligne'}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Phone className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => startCall({ conversationId, callType: 'video', peerName: 'Support LearnIT' })}
-              disabled={!canCall}
-              aria-label="Appel vidéo avec le support"
-              title={staffOnline ? 'Appel vidéo' : 'Aucun membre de l’équipe en ligne'}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
-            >
-              <Video className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <CallButtons
+              withWhom="le support"
+              onCall={callSupport}
+              dimmed={!staffOnline}
+              hint={staffOnline ? undefined : 'personne en ligne pour le moment'}
+            />
             <button
               type="button"
               onClick={closeChat}
@@ -304,6 +291,12 @@ function ChatWidgetInner() {
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
+          </div>
+
+          <div role="status">
+            {callRefused && !staffOnline && (
+              <p className="border-b border-border bg-muted px-4 py-3 text-sm text-foreground">{NOBODY_ONLINE}</p>
+            )}
           </div>
 
           <ChatThread

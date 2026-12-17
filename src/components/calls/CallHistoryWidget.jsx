@@ -3,7 +3,7 @@ import { useChatOpen } from '../chat/ChatWidget'
 import { useSearchParams } from 'react-router'
 import { Phone, X } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
-import { useCallContext } from './callContext'
+import { useCallSupport } from './useCallSupport'
 import { useConversationCalls, useConversationCallsRealtime, isMissedCall, useCallBadgeSeenAt, useMarkCallBadgeSeen } from '../../hooks/useCalls'
 import { useMyConversation, useChatPresence } from '../../hooks/useChat'
 import CallHistoryList from './CallHistoryList'
@@ -58,9 +58,7 @@ function CallHistoryWidgetInner() {
     () => [...online.values()].some((m) => m.role === 'staff'),
     [online]
   )
-  const { call: activeCall, startCall } = useCallContext()
-  const canCall = staffOnline && activeCall.status === 'idle' && !!conversationId
-  const onCallBack = canCall ? (callType) => startCall({ conversationId, callType, peerName: 'Support LearnIT' }) : undefined
+  const onCallBack = useCallSupport({ conversationId, staffOnline })
 
   // Badge « appels manqués » : curseur « vu » en base (call_badge_reads,
   // migration 037), marqué à chaque ouverture du panneau.

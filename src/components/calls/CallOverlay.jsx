@@ -34,14 +34,16 @@ export default function CallOverlay() {
   const remoteVideoRef = useRef(null)
   const remoteAudioRef = useRef(null)
 
+  // Dépend aussi du statut : les balises n'existent qu'une fois en
+  // communication, alors que le flux local de l'appelant est prêt bien avant.
   useEffect(() => {
-    if (localVideoRef.current) localVideoRef.current.srcObject = localStream ?? null
-  }, [localStream])
-
-  useEffect(() => {
-    if (remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStream ?? null
-    if (remoteAudioRef.current) remoteAudioRef.current.srcObject = remoteStream ?? null
-  }, [remoteStream])
+    const plug = (ref, stream) => {
+      if (ref.current && ref.current.srcObject !== (stream ?? null)) ref.current.srcObject = stream ?? null
+    }
+    plug(localVideoRef, localStream)
+    plug(remoteVideoRef, remoteStream)
+    plug(remoteAudioRef, remoteStream)
+  }, [localStream, remoteStream, call.status])
 
   if (call.status === 'idle') return null
 

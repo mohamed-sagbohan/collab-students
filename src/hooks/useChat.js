@@ -739,7 +739,7 @@ const presenceShared = {
   handle: null,        // retour d'acquireChannel
   channel: null,       // canal réel (posé par bind, pour track/untrack)
   subscribed: false,
-  trackPayload: null,  // se signaler (staff Messagerie) — appliqué dès SUBSCRIBED
+  trackPayload: null,  // se signaler (staff) — appliqué dès SUBSCRIBED
   listeners: new Set(),
   snapshot: new Map(),
 }
@@ -798,7 +798,7 @@ export function useChatPresence({ trackSelf = false } = {}) {
     }
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Se signaler présent (staff Messagerie uniquement) — séparé de la
+  // Se signaler présent (staff, depuis AdminLayout) — séparé de la
   // lecture : le canal partagé survit au démontage de ce seul composant.
   useEffect(() => {
     if (!trackSelf || !user) return

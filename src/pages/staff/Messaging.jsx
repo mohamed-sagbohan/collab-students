@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { MessageCircle, Search, ArrowLeft, SquarePen, Archive, ArchiveRestore, ChevronLeft, ChevronRight, Phone, Video } from 'lucide-react'
+import { MessageCircle, Search, ArrowLeft, SquarePen, Archive, ArchiveRestore, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { cn, timeAgo } from '../../lib/utils'
 import { useCallContext } from '../../components/calls/callContext'
+import CallButtons from '../../components/calls/CallButtons'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/Skeleton'
@@ -20,7 +21,6 @@ import {
   useChatMessages,
   useSendMessage,
   useConversationChannel,
-  useChatPresence,
   useStudentsDirectory,
   useStartConversation,
   useSetConversationArchived,
@@ -71,15 +71,10 @@ export default function Messaging() {
   const archivedCount = data?.archived_count ?? 0
   const pageCount = Math.max(1, Math.ceil((data?.total ?? 0) / STAFF_CONVERSATIONS_PAGE_SIZE))
 
-  // Le staff se signale en ligne (seul le staff occupe ce canal depuis la
-  // migration 030) : le widget apprenante affiche « équipe en ligne ».
-  // Les pastilles des apprenantes viennent du RPC (heartbeat en base).
-  useChatPresence({ trackSelf: true })
-
   const { data: students = [], isLoading: loadingStudents } = useStudentsDirectory(newMsgOpen)
   const startConversation = useStartConversation()
   const setArchived = useSetConversationArchived()
-  const { call: activeCall, startCall } = useCallContext()
+  const { startCall } = useCallContext()
 
   const filteredStudents = useMemo(() => {
     const q = studentSearch.trim().toLowerCase()
@@ -432,26 +427,14 @@ export default function Messaging() {
                       Archivée
                     </StatusBadge>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => startCall({ conversationId: active.id, callType: 'audio', peerName: active.student_name })}
-                    disabled={activeCall.status !== 'idle' || !active.online}
-                    aria-label={`Appel audio avec ${active.student_name}`}
-                    title={active.online ? 'Appel audio' : 'Apprenant hors ligne'}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
-                  >
-                    <Phone className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startCall({ conversationId: active.id, callType: 'video', peerName: active.student_name })}
-                    disabled={activeCall.status !== 'idle' || !active.online}
-                    aria-label={`Appel vidéo avec ${active.student_name}`}
-                    title={active.online ? 'Appel vidéo' : 'Apprenant hors ligne'}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
-                  >
-                    <Video className="w-4 h-4" aria-hidden="true" />
-                  </button>
+                  {/* Hors ligne, l'appel reste possible : l'onglet de l'apprenant est
+                      peut-être en arrière-plan, sinon il verra un appel manqué. */}
+                  <CallButtons
+                    withWhom={active.student_name}
+                    onCall={(callType) => startCall({ conversationId: active.id, callType, peerName: active.student_name })}
+                    dimmed={!active.online}
+                    hint={active.online ? undefined : 'hors ligne, il verra un appel manqué'}
+                  />
                   <button
                     type="button"
                     onClick={() => toggleArchive(active)}

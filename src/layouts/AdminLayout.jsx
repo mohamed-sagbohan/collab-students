@@ -6,7 +6,7 @@ import { cn } from '../lib/utils'
 import ChangePasswordDialog from '../components/ChangePasswordDialog'
 import { SkipLink } from '../components/ui/SkipLink'
 import { Breadcrumb } from '../components/ui/Breadcrumb'
-import { useStaffChatRealtime } from '../hooks/useChat'
+import { useChatPresence, useStaffChatRealtime } from '../hooks/useChat'
 import { useStaffCallsRealtime, useStaffMissedCallsBadge, useMarkCallBadgeSeen } from '../hooks/useCalls'
 import StaffSidebar from './StaffSidebar'
 import { navFor } from './staffNav'
@@ -31,6 +31,14 @@ function LayoutBreadcrumb({ pathname, isAdmin }) {
       ]}
     />
   )
+}
+
+/** Signale l'équipe en ligne sur toutes ses pages, pas seulement la Messagerie :
+    un appel sonne partout, l'apprenant doit donc pouvoir appeler. Composant à
+    part pour ne pas redessiner le layout à chaque arrivée ou départ. */
+function StaffPresence() {
+  useChatPresence({ trackSelf: true })
+  return null
 }
 
 export default function AdminLayout() {
@@ -79,6 +87,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex bg-background">
+      <StaffPresence />
       <SkipLink />
 
       {/* Barre latérale : toujours bleu nuit, dans les deux thèmes */}
