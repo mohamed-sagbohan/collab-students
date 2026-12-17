@@ -1,10 +1,14 @@
-﻿import { useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Users, BookOpen, Clock, TrendingUp, ArrowRight, Activity, PenLine } from 'lucide-react'
+import { Users, BookOpen, FilePen, TrendingUp, ArrowRight } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
 import { StatCard } from '../../components/ui/StatCard'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { ActionCard } from '../../components/ui/ActionCard'
+import { Avatar } from '../../components/ui/Avatar'
+import RecentResults from '../../components/staff/RecentResults'
+import { ROLE_LABEL } from '../../lib/roles'
 
 export default function AdminDashboard() {
   const { data: stats, isLoading } = useQuery({
@@ -26,39 +30,39 @@ export default function AdminDashboard() {
   })
 
   const cards = [
-    { label: 'Utilisateurs inscrits', value: stats?.users, icon: Users, to: '/admin/utilisateurs' },
-    { label: 'Cours publiés', value: stats?.published, icon: BookOpen, to: '/admin/cours' },
-    { label: 'Brouillons', value: stats?.drafts, icon: Clock, to: '/admin/cours' },
-    { label: 'Leçons terminées', value: stats?.completions, icon: TrendingUp, to: '/admin/analytics' },
+    { label: 'Utilisateurs inscrits', value: stats?.users, icon: Users, tone: 'sky', to: '/admin/utilisateurs' },
+    { label: 'Cours publiés', value: stats?.published, icon: BookOpen, tone: 'coral', to: '/admin/cours' },
+    { label: 'Brouillons', value: stats?.drafts, icon: FilePen, tone: 'gold', to: '/admin/cours' },
+    { label: 'Leçons terminées', value: stats?.completions, icon: TrendingUp, tone: 'green', to: '/admin/analytics' },
   ]
 
+  const { data: newcomers = [], isLoading: loadingNewcomers } = useQuery({
+    queryKey: ['admin-newcomers'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, name, role, created_at')
+        .order('created_at', { ascending: false })
+        .limit(6)
+      if (error) throw error
+      return data ?? []
+    },
+  })
+
   const shortcuts = [
-    {
-      to: '/admin/suivi',
-      icon: Activity,
-      title: 'Suivi en direct des exercices',
-      description: 'Les résultats arrivent dès qu’un apprenant soumet un exercice.',
-      live: true,
-    },
-    {
-      to: '/admin/cours',
-      icon: PenLine,
-      title: 'Créer ou modifier un cours',
-      description: 'Rédigez les leçons, les exercices et publiez quand tout est prêt.',
-    },
-    {
-      to: '/admin/utilisateurs',
-      icon: Users,
-      title: 'Gérer les comptes',
-      description: 'Consultez les profils et ajustez les rôles.',
-    },
+    { to: '/admin/suivi', scene: 'live', title: 'Suivi en direct', description: 'Les résultats dès qu’un exercice est rendu.', live: true },
+    { to: '/admin/editeur', scene: 'pencil', title: 'Écrire un cours', description: 'Leçons, exercices, puis publication.' },
+    { to: '/admin/utilisateurs', scene: 'people', title: 'Gérer les comptes', description: 'Les profils et leurs rôles.' },
+    { to: '/admin/messagerie', scene: 'messages', title: 'Répondre aux questions', description: 'Les messages des apprenants.' },
+    { to: '/admin/appels', scene: 'phone', title: 'Historique des appels', description: 'Appels reçus, passés et manqués.' },
+    { to: '/admin/analytics', scene: 'chart', title: 'Statistiques', description: 'Activité, cours suivis, export.' },
   ]
 
   return (
     <div>
       <PageHeader
-        hero
         eyebrow="Administration"
+        scene="console"
         title="Vue d’ensemble"
         description="L’état de la plateforme en un coup d’œil."
       />
@@ -70,11 +74,12 @@ export default function AdminDashboard() {
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           {isLoading
-            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32" />)
-            : cards.map(({ label, value, icon, to }) => (
+            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-40" />)
+            : cards.map(({ label, value, icon, tone, to }) => (
                 <StatCard
                   key={label}
                   icon={icon}
+                  tone={tone}
                   label={label}
                   value={value ?? 0}
                   to={to}
@@ -90,44 +95,50 @@ export default function AdminDashboard() {
       </section>
 
       {/* Raccourcis */}
-      <section aria-labelledby="raccourcis">
-        <div className="border-b border-border pb-3">
-          <h2 id="raccourcis" className="type-h3">
-            Raccourcis
-          </h2>
-        </div>
-        <ul className="divide-y divide-border border-b border-border">
-          {shortcuts.map(({ to, icon: Icon, title, description, live }) => (
-            <li key={to + title}>
-              <Link to={to} className="group flex min-h-16 items-center gap-4 py-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
-                  <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-medium text-foreground transition-colors group-hover:text-primary">
-                      {title}
-                    </span>
-                    {live && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-                        En direct
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
-                    {description}
-                  </span>
-                </span>
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </Link>
-            </li>
+      <section aria-labelledby="raccourcis" className="mb-10">
+        <h2 id="raccourcis" className="type-h3 pb-4">Raccourcis</h2>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {shortcuts.map((s) => (
+            <li key={s.to}><ActionCard {...s} /></li>
           ))}
         </ul>
       </section>
+
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:items-start">
+        <RecentResults to="/admin/suivi" />
+
+        {/* Derniers inscrits */}
+        <section aria-labelledby="inscrits" className="min-w-0">
+          <div className="flex items-center justify-between gap-3 pb-2">
+            <h2 id="inscrits" className="type-h3">Derniers inscrits</h2>
+            <Link to="/admin/utilisateurs" className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary">
+              Tout voir
+              <span className="sr-only">: utilisateurs</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+          </div>
+          {loadingNewcomers ? (
+            <Skeleton className="h-72" />
+          ) : newcomers.length === 0 ? (
+            <p className="panel p-5 text-sm text-muted-foreground">Aucun inscrit à afficher.</p>
+          ) : (
+            <ul className="panel-list">
+              {newcomers.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 py-4">
+                  <Avatar name={p.name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{p.name}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{ROLE_LABEL[p.role] ?? p.role}</p>
+                  </div>
+                  <p className="shrink-0 text-sm text-muted-foreground">
+                    {new Date(p.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   )
 }

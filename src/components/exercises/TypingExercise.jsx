@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   RotateCcw, TrendingUp, Star, Check, Circle, ArrowRight, Trophy, Target,
-  Keyboard, AlertCircle, SkipForward, MousePointerClick,
+  Keyboard, AlertCircle, SkipForward, Timer, MousePointerClick,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { cn } from '../../lib/utils'
@@ -10,6 +10,8 @@ import { Button } from '../ui/Button'
 import { BarChart } from '../ui/BarChart'
 import { ProgressBar } from '../ui/ProgressBar'
 import VirtualKeyboard from './VirtualKeyboard'
+import { useMoment } from '../../lib/moments'
+import { STROKE_HIDDEN } from '../../lib/strokeHidden'
 import { TARGET_ACCURACY, TARGET_WPM } from '../../lib/keyboardLayout'
 
 /* ══════════════════════════════════════════════════════════════
@@ -47,7 +49,9 @@ function calcResult(typed, text, startTime, mistakes, missed) {
   const len = Math.min(typed.length, text.length)
   for (let i = 0; i < len; i++) if (typed[i] === text[i]) correct++
   const wpm = elapsedMin > 0 ? Math.max(0, Math.round((correct / 5) / elapsedMin)) : 0
-  const accuracy = typed.length > 0 ? Math.round((correct / typed.length) * 100) : 0
+  // Texte interrompu par le chrono : la précision porte sur le texte entier.
+  // Sinon, trois lettres justes suffiraient pour « 100 % » et ses badges.
+  const accuracy = Math.round((correct / text.length) * 100)
   return {
     wpm,
     accuracy,
@@ -60,6 +64,13 @@ function calcResult(typed, text, startTime, mistakes, missed) {
     missed,
   }
 }
+
+// Les téléphones et certains éditeurs remplacent l'apostrophe, les guillemets
+// ou l'espace par leur variante typographique : même touche, pas une faute.
+const VARIANTS = { '’': "'", '‘': "'", '“': '"', '”': '"', '\u00a0': ' ', '\u202f': ' ' }
+const plain = (c) => VARIANTS[c] ?? c
+const alignTo = (val, text) =>
+  Array.from({ length: val.length }, (_, i) => (plain(val[i]) === plain(text[i]) ? text[i] : val[i])).join('')
 
 /** Mots clés du texte pour l'échauffement (6 plus longs, dans l'ordre). */
 function warmupFrom(text) {
@@ -218,8 +229,8 @@ function TypingField({ text, layout, showKeyboard, onFirstKey, onFinish, forceFi
 
   const handleInput = (e) => {
     if (doneRef.current) return
-    const val = e.target.value
-    if (val.length > text.length) return
+    // Une suggestion du téléphone peut ajouter une espace après le dernier mot.
+    const val = alignTo(e.target.value.slice(0, text.length), text)
 
     if (!startRef.current && val.length > 0) {
       startRef.current = Date.now()
@@ -240,6 +251,15 @@ function TypingField({ text, layout, showKeyboard, onFirstKey, onFinish, forceFi
     typedRef.current = val
     setTyped(val)
     if (val.length === text.length) finish(val)
+  }
+
+  // La saisie est invisible : un clic ou une flèche déplacerait le curseur sans
+  // que rien ne le montre, et la suite s'insérerait au milieu du texte.
+  const keepCaretAtEnd = (e) => {
+    if (e.nativeEvent.isComposing) return
+    const el = e.currentTarget
+    const end = el.value.length
+    if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end)
   }
 
   // Le texte est découpé en mots : les retours à la ligne ne coupent jamais un mot.
@@ -280,7 +300,7 @@ function TypingField({ text, layout, showKeyboard, onFirstKey, onFinish, forceFi
         <p
           aria-hidden="true"
           className={cn(
-            'select-none p-4 font-mono leading-loose break-words sm:p-6',
+            'select-none p-4 leading-loose break-words sm:p-6',
             compact ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'
           )}
         >
@@ -314,6 +334,8 @@ function TypingField({ text, layout, showKeyboard, onFirstKey, onFinish, forceFi
           ref={inputRef}
           value={typed}
           onChange={handleInput}
+          onSelect={keepCaretAtEnd}
+          onKeyDown={keepCaretAtEnd}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onPaste={(e) => e.preventDefault()}
@@ -416,14 +438,18 @@ function WpmHistory({ sessions, currentWpm }) {
 /* ══════════════════════════════════════════════════════════════
    Bilan
 ══════════════════════════════════════════════════════════════ */
-function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, continueLabel, exerciseId, userId, startedAt }) {
+function TypingResults({ result, text, typed, timeUp, onRetry, onChangeMode, onContinue, continueLabel, exerciseId, userId, startedAt }) {
   const { wpm, accuracy, level, elapsedSec, mistakes, missed } = result
-  const { message, tips } = getAppreciation(wpm, accuracy)
+  // Arrêté par le chrono : les conseils jugent ce qui a été tapé, pas ce qui manque.
+  const unfinished = result.typed < result.total
+  const typedAccuracy = result.typed ? Math.round((result.correct / result.typed) * 100) : 0
+  const { message, tips } = getAppreciation(wpm, unfinished ? typedAccuracy : accuracy)
   const nextLevel = LEVELS[LEVELS.findIndex((l) => l.label === level.label) + 1]
   const { data: history } = useTypingHistory(exerciseId, userId, startedAt)
   const previousBest = history?.length ? Math.max(...history.map((s) => s.wpm)) : null
   const isRecord = previousBest !== null && wpm > previousBest
   const continueRef = useRef(null)
+  const recordRef = useRef(null)
 
   const goals = [
     { label: 'Texte recopié en entier', met: result.typed === result.total },
@@ -436,6 +462,18 @@ function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, conti
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
 
+  // Les étoiles gagnées arrivent une à une, avec l'objectif qui les justifie.
+  useMoment(continueRef, true, (tl) => {
+    tl.from('[data-star="won"]', { opacity: 0, scale: 0.3, duration: 0.45, stagger: 0.25, ease: 'back.out(2.2)' }, 0.3)
+      .fromTo('[data-goal="met"] svg path', STROKE_HIDDEN, { strokeDashoffset: 0, duration: 0.3, stagger: 0.25, ease: 'power1.out' }, 0.4)
+      .from('[data-level] [role="progressbar"] > div', { scaleX: 0, transformOrigin: '0 50%', duration: 0.7, ease: 'power2.out' }, 1)
+  })
+  // L'historique arrive après coup : le record a son propre moment.
+  useMoment(recordRef, isRecord, (tl) => {
+    tl.from(recordRef.current, { opacity: 0, y: 10, duration: 0.4, ease: 'power2.out' }, 0.9)
+      .from('svg', { rotate: -18, transformOrigin: '50% 100%', duration: 0.7, ease: 'elastic.out(1, 0.4)' }, 1.1)
+  })
+
   useEffect(() => {
     // Amène le bilan à l'écran sans saut brutal
     continueRef.current?.closest('[data-typing-root]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -446,7 +484,7 @@ function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, conti
       {timeUp && (
         <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-sm font-medium text-warning">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Temps écoulé : votre frappe a été arrêtée et enregistrée telle quelle.
+          Temps écoulé : votre frappe a été arrêtée. Les caractères manquants comptent dans la précision.
         </div>
       )}
 
@@ -458,16 +496,21 @@ function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, conti
             {[0, 1, 2].map((i) => (
               <Star
                 key={i}
+                data-star={i < stars ? 'won' : 'missed'}
                 aria-hidden="true"
                 className={cn('h-7 w-7', i < stars ? 'fill-primary text-primary' : 'text-border')}
               />
             ))}
             <span className="ml-2 text-sm text-muted-foreground">{stars} sur 3</span>
           </div>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-foreground">{message}</p>
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-foreground">
+            {unfinished
+              ? `Vous avez tapé ${result.typed} caractères sur ${result.total}. Le mode Entraînement vous laisse finir à votre rythme, puis vous reviendrez au chrono.`
+              : message}
+          </p>
         </div>
         {isRecord && (
-          <p className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-success/40 bg-success/5 px-3 py-2 text-sm font-medium text-success">
+          <p ref={recordRef} className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-success/40 bg-success/5 px-3 py-2 text-sm font-medium text-success">
             <Trophy className="h-4 w-4" aria-hidden="true" />
             Nouveau record : {wpm} mots/min
           </p>
@@ -484,6 +527,7 @@ function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, conti
           {goals.map((g) => (
             <li
               key={g.label}
+              data-goal={g.met ? 'met' : 'missed'}
               className={cn(
                 'flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm',
                 g.met ? 'border-success/40 bg-success/5 text-foreground' : 'border-border bg-card text-muted-foreground'
@@ -510,7 +554,7 @@ function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, conti
       </dl>
 
       {/* Niveau */}
-      <div className="rounded-lg border border-border bg-card p-4">
+      <div data-level className="rounded-lg border border-border bg-card p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm text-muted-foreground">
             Niveau de frappe : <span className={cn('font-semibold', level.color)}>{level.label}</span>
@@ -541,7 +585,7 @@ function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, conti
           <ul className="flex flex-wrap gap-2">
             {missedKeys.map(([char, n]) => (
               <li key={char} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card py-1.5 pl-1.5 pr-3 text-sm text-muted-foreground">
-                <kbd className="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-border bg-muted px-2 font-mono text-base font-medium text-foreground">
+                <kbd className="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-border bg-muted px-2 text-base font-medium text-foreground">
                   {char === ' ' ? 'Espace' : char}
                 </kbd>
                 {n} faute{n > 1 ? 's' : ''}
@@ -566,7 +610,7 @@ function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, conti
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-foreground">
           Voir le détail caractère par caractère
         </summary>
-        <div className="border-t border-border p-4 font-mono text-sm leading-loose break-words">
+        <div className="border-t border-border p-4 text-sm leading-loose break-words">
           {text.split('').map((char, i) => {
             if (i >= typed.length) return <span key={i} className="text-muted-foreground/60">{char}</span>
             return (
@@ -593,6 +637,12 @@ function TypingResults({ result, text, typed, timeUp, onRetry, onContinue, conti
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Recommencer
         </Button>
+        {onChangeMode && (
+          <Button size="lg" variant="ghost" onClick={onChangeMode}>
+            <Timer className="h-4 w-4" aria-hidden="true" />
+            Changer de mode
+          </Button>
+        )}
       </div>
     </div>
   )
@@ -607,6 +657,7 @@ export default function TypingExercise({
   onComplete,
   onStart,
   onRetry,
+  onChangeMode,
   onContinue,
   continueLabel,
   exerciseId,
@@ -721,6 +772,7 @@ export default function TypingExercise({
           typed={finalTyped}
           timeUp={timeUp}
           onRetry={onRetry}
+          onChangeMode={onChangeMode}
           onContinue={onContinue}
           continueLabel={continueLabel}
           exerciseId={exerciseId}

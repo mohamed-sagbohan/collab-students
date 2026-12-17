@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { Dialog } from './ui/Dialog'
@@ -6,6 +6,8 @@ import { FormField } from './ui/FormField'
 import { PasswordInput } from './ui/PasswordInput'
 import { Button } from './ui/Button'
 import { useToast } from './ui/Toast'
+import { useCaptcha } from './Turnstile'
+import { translateAuthError } from '../lib/authErrors'
 
 /**
  * Modification du mot de passe depuis le menu profil (connecté).
@@ -14,6 +16,11 @@ import { useToast } from './ui/Toast'
  * changer le mot de passe sans le connaître.
  */
 export default function ChangePasswordDialog({ open, onClose }) {
+  // Monté seulement à l'ouverture : champs vides et jeton anti-robot neuf.
+  return open ? <PasswordForm onClose={onClose} /> : null
+}
+
+function PasswordForm({ onClose }) {
   const { user, updatePassword } = useAuth()
   const toast = useToast()
 
@@ -24,16 +31,8 @@ export default function ChangePasswordDialog({ open, onClose }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  // Champs remis à zéro à chaque ouverture (jamais de reliquat de saisie).
-  useEffect(() => {
-    if (open) {
-      setCurrent('')
-      setNext('')
-      setConfirm('')
-      setShowPwd(false)
-      setError(null)
-    }
-  }, [open])
+  // Supabase exige le jeton à chaque vérification de mot de passe, même connecté.
+  const { captcha, captchaToken, captchaReady, resetCaptcha } = useCaptcha()
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -58,16 +57,23 @@ export default function ChangePasswordDialog({ open, onClose }) {
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: user.email,
         password: current,
+        options: { captchaToken },
       })
       if (signInError) {
-        setError('Mot de passe actuel incorrect.')
+        resetCaptcha() // jeton à usage unique
+        setError(
+          /invalid login credentials/i.test(signInError.message)
+            ? 'Mot de passe actuel incorrect.'
+            : translateAuthError(signInError, 'Vérification impossible pour le moment. Réessayez.')
+        )
         return
       }
       await updatePassword(next)
       toast.success('Mot de passe modifié.')
       onClose?.()
     } catch (err) {
-      setError(err?.message || 'Impossible de modifier le mot de passe. Réessayez.')
+      resetCaptcha()
+      setError(translateAuthError(err, 'Impossible de modifier le mot de passe. Réessayez.'))
     } finally {
       setLoading(false)
     }
@@ -75,7 +81,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
 
   return (
     <Dialog
-      open={open}
+      open
       onClose={loading ? undefined : onClose}
       title="Modifier mon mot de passe"
       description="Confirmez votre mot de passe actuel, puis choisissez-en un nouveau (6 caractères minimum)."
@@ -143,7 +149,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              {next.length < 4 ? 'Trop court' : next.length < 8 ? 'Acceptable' : 'Bon mot de passe'}
+              {next.length < 6 ? 'Trop court' : next.length < 8 ? 'Acceptable' : 'Bon mot de passe'}
             </p>
           </div>
         )}
@@ -154,11 +160,13 @@ export default function ChangePasswordDialog({ open, onClose }) {
           </div>
         )}
 
+        {captcha}
+
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
             Annuler
           </Button>
-          <Button type="submit" loading={loading}>
+          <Button type="submit" loading={loading} disabled={!captchaReady}>
             {loading ? 'Modification…' : 'Modifier le mot de passe'}
           </Button>
         </div>

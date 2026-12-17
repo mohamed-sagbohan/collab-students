@@ -1,26 +1,26 @@
 import { useRef } from 'react'
 import { gsap, MEDIA, useGSAP } from '../../lib/gsap'
 
-/* Zones de la capture, en pixels de l'image source (1200 × 856).
+/* Zones de la capture, en pixels de l'image source (1200 × 920).
    À remesurer si /captures/tableau-de-bord.webp est refaite. */
-const IMAGE = { width: 1200, height: 856 }
+const IMAGE = { width: 1200, height: 920 }
 const STOPS = [
   {
     title: 'La leçon à reprendre, en premier',
     text: 'Un seul bouton, « Continuer », ramène là où vous vous êtes arrêté.',
-    zone: { x: 140, y: 253, w: 920, h: 134 },
+    zone: { x: 140, y: 305, w: 860, h: 134 },
     scale: 1.25,
   },
   {
     title: 'La progression, d’un coup d’œil',
-    text: 'Les leçons terminées sur le total, sans calcul à faire.',
-    zone: { x: 140, y: 414, w: 540, h: 159 },
-    scale: 1.6,
+    text: 'Leçons terminées, progression, jours d’affilée et vitesse : quatre cartes, quatre réponses.',
+    zone: { x: 140, y: 465, w: 860, h: 150 },
+    scale: 1.3,
   },
   {
     title: 'La vitesse de frappe, session après session',
     text: 'Chaque barre est une session : les bons jours comme les moins bons.',
-    zone: { x: 140, y: 594, w: 540, h: 239 },
+    zone: { x: 140, y: 635, w: 504, h: 255 },
     scale: 1.6,
   },
 ]
@@ -85,7 +85,7 @@ export default function InterfaceTour() {
                 <div data-camera className="relative">
                   <img
                     src="/captures/tableau-de-bord.webp"
-                    alt="Tableau de bord LearnIT : carte « Reprendre où vous en étiez » avec la prochaine leçon, progression de 4 leçons sur 42, série de 3 jours, courbe de vitesse de frappe et liste des badges."
+                    alt="Tableau de bord LearnIT : carte « Reprendre où vous en étiez » avec la prochaine leçon, 2 leçons terminées sur 22, 6 jours d’affilée, courbe de vitesse de frappe et liste des badges."
                     width={IMAGE.width}
                     height={IMAGE.height}
                     loading="lazy"
@@ -97,7 +97,7 @@ export default function InterfaceTour() {
                     data-spot
                     aria-hidden="true"
                     style={zoneStyle(STOPS[0].zone)}
-                    className="absolute hidden rounded-lg shadow-[0_0_0_200vmax_rgb(28_26_23/0.5)] scrolly:block"
+                    className="absolute hidden rounded-lg shadow-[0_0_0_200vmax_rgb(15_23_34/0.55)] scrolly:block"
                   />
                 </div>
               </div>

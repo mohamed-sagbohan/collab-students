@@ -10,7 +10,10 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { buttonVariants } from '../../components/ui/Button'
 import { PublishBadge } from '../../components/ui/StatusBadge'
 import { useToast } from '../../components/ui/Toast'
+import { CourseCard } from '../../components/ui/CourseCard'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { LoadError } from '../../components/ui/LoadError'
+import { refreshCourses } from '../../lib/queries'
 
 export default function CourseEditor() {
   const { user, profile } = useAuth()
@@ -20,7 +23,7 @@ export default function CourseEditor() {
   const isAdmin = profile?.role === 'admin'
   const base = isAdmin ? '/admin/editeur' : '/formateur/editeur'
 
-  const { data: courses, isLoading } = useQuery({
+  const { data: courses, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['editor-courses', user?.id],
     queryFn: async () => {
       let q = supabase
@@ -45,7 +48,7 @@ export default function CourseEditor() {
       if (error) throw error
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['editor-courses', user?.id] })
+      refreshCourses(queryClient)
       toast.success(variables.published ? 'Cours dépublié.' : 'Cours publié !')
     },
     onError: () => toast.error('Impossible de modifier la publication. Réessayez.'),
@@ -57,7 +60,7 @@ export default function CourseEditor() {
       if (error) throw error
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['editor-courses', user?.id] })
+      refreshCourses(queryClient)
       toast.success('Cours supprimé.')
     },
     onError: () => toast.error('Impossible de supprimer le cours. Réessayez.'),
@@ -68,6 +71,7 @@ export default function CourseEditor() {
       <PageHeader
         eyebrow="Éditeur"
         title={isAdmin ? 'Tous les cours' : 'Mes cours'}
+        scene="pencil"
         description="Rédigez les leçons, préparez les exercices, publiez quand tout est prêt."
         actions={
           <Link to={`${base}/nouveau`} className={cn(buttonVariants(), 'w-full sm:w-auto')}>
@@ -82,6 +86,8 @@ export default function CourseEditor() {
           Erreur : {deleteCourse.error?.message}
         </p>
       )}
+
+      {isError && !courses && <LoadError what="les cours" onRetry={refetch} retrying={isFetching} />}
 
       {isLoading && (
         <div className="space-y-3">
@@ -103,68 +109,63 @@ export default function CourseEditor() {
       )}
 
       {!isLoading && courses?.length > 0 && (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="grid gap-5 xl:grid-cols-2">
           {courses.map((course) => {
             const lessonCount = course.lessons?.length ?? 0
             return (
-              <li key={course.id} className="flex items-center gap-4 py-4">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      to={`${base}/${course.id}`}
-                      className="inline-flex min-h-11 items-center text-base font-medium text-foreground transition-colors hover:text-primary"
-                    >
-                      {course.title}
-                    </Link>
-                    <PublishBadge published={course.published} />
-                  </div>
-                  {course.description && (
-                    <p className="mt-0.5 max-w-xl truncate text-sm text-muted-foreground">{course.description}</p>
-                  )}
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {lessonCount} leçon{lessonCount !== 1 ? 's' : ''}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => togglePublished.mutate({ id: course.id, published: course.published })}
-                    title={course.published ? 'Dépublier' : 'Publier'}
-                    aria-label={course.published ? `Dépublier le cours ${course.title}` : `Publier le cours ${course.title}`}
-                    className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    {course.published
-                      ? <EyeOff className="h-4 w-4" aria-hidden="true" />
-                      : <Eye className="h-4 w-4" aria-hidden="true" />
-                    }
-                  </button>
-                  <Link
-                    to={`${base}/${course.id}`}
-                    aria-label={`Modifier le cours ${course.title}`}
-                    title="Modifier"
-                    className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const ok = await confirm({
-                        title: 'Supprimer ce cours ?',
-                        description: `"${course.title}" et toutes ses leçons seront définitivement supprimés. Cette action est irréversible.`,
-                        confirmLabel: 'Supprimer',
-                        danger: true,
-                      })
-                      if (ok) deleteCourse.mutate(course.id)
-                    }}
-                    aria-label={`Supprimer le cours ${course.title}`}
-                    title="Supprimer"
-                    className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
+              <li key={course.id}>
+                <CourseCard
+                  titleTo={`${base}/${course.id}`}
+                  title={course.title}
+                  description={course.description}
+                  meta={
+                    <>
+                      <PublishBadge published={course.published} />
+                      <span>{lessonCount} leçon{lessonCount !== 1 ? 's' : ''}</span>
+                    </>
+                  }
+                  footer={
+                      <div className="mt-4 flex items-center justify-end gap-1 border-t border-border pt-4">
+                        <button
+                          type="button"
+                          onClick={() => togglePublished.mutate({ id: course.id, published: course.published })}
+                          title={course.published ? 'Dépublier' : 'Publier'}
+                          aria-label={course.published ? `Dépublier le cours ${course.title}` : `Publier le cours ${course.title}`}
+                          className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          {course.published
+                            ? <EyeOff className="h-4 w-4" aria-hidden="true" />
+                            : <Eye className="h-4 w-4" aria-hidden="true" />
+                          }
+                        </button>
+                        <Link
+                          to={`${base}/${course.id}`}
+                          aria-label={`Modifier le cours ${course.title}`}
+                          title="Modifier"
+                          className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ok = await confirm({
+                              title: 'Supprimer ce cours ?',
+                              description: `"${course.title}" et toutes ses leçons seront définitivement supprimés. Cette action est irréversible.`,
+                              confirmLabel: 'Supprimer',
+                              danger: true,
+                            })
+                            if (ok) deleteCourse.mutate(course.id)
+                          }}
+                          aria-label={`Supprimer le cours ${course.title}`}
+                          title="Supprimer"
+                          className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                  }
+                />
               </li>
             )
           })}

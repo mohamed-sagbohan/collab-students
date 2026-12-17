@@ -1,12 +1,16 @@
-﻿import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { BookOpen, Eye, EyeOff, Trash2, PenLine } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { courseScene } from '../../lib/courseScene'
+import StaticObject from '../../components/three/StaticObject'
 import { Skeleton } from '../../components/Skeleton'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useToast } from '../../components/ui/Toast'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { LoadError } from '../../components/ui/LoadError'
+import { refreshCourses } from '../../lib/queries'
 import { TableShell, Table, THead, TH, TBody, TR, TD, MobileCards } from '../../components/ui/Table'
 
 export default function AdminCourses() {
@@ -14,7 +18,7 @@ export default function AdminCourses() {
   const confirm = useConfirm()
   const toast = useToast()
 
-  const { data: courses, isLoading } = useQuery({
+  const { data: courses, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['admin-courses'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -39,7 +43,7 @@ export default function AdminCourses() {
       if (error) throw error
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['admin-courses'] })
+      refreshCourses(queryClient)
       toast.success(variables.published ? 'Cours dépublié.' : 'Cours publié !')
     },
     onError: () => toast.error('Impossible de modifier la publication. Réessayez.'),
@@ -51,7 +55,7 @@ export default function AdminCourses() {
       if (error) throw error
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-courses'] })
+      refreshCourses(queryClient)
       toast.success('Cours supprimé.')
     },
     onError: () => toast.error('Impossible de supprimer le cours. Réessayez.'),
@@ -74,7 +78,8 @@ export default function AdminCourses() {
       <PageHeader
         eyebrow="Administration"
         title="Cours"
-        description={isLoading ? '—' : `${courses?.length} cours · ${published} publiés`}
+        scene="folder"
+        description={courses ? `${courses.length} cours · ${published} publié${published > 1 ? 's' : ''}` : '—'}
       />
 
       {deleteCourse.isError && (
@@ -82,6 +87,8 @@ export default function AdminCourses() {
           Erreur : {deleteCourse.error?.message}
         </p>
       )}
+
+      {isError && !courses && <LoadError what="les cours" onRetry={refetch} retrying={isFetching} />}
 
       {isLoading && (
         <div className="space-y-3">
@@ -93,12 +100,12 @@ export default function AdminCourses() {
         <EmptyState
           icon={BookOpen}
           title="Aucun cours"
-          description="Lancez le seed SQL pour importer le catalogue."
+          description="Créez le premier cours depuis l’éditeur."
         />
       )}
 
       {!isLoading && courses?.length > 0 && (
-        <div className="border-y border-border">
+        <div className="panel overflow-hidden">
           {/* Table desktop */}
           <TableShell stickyHeader>
             <Table>
@@ -113,6 +120,9 @@ export default function AdminCourses() {
                 {courses.map((course) => (
                   <TR key={course.id}>
                     <TD className="max-w-md">
+                      <div className="flex items-center gap-4">
+                      <StaticObject name={courseScene(course.title)} className="-my-2 w-16" />
+                      <div className="min-w-0">
                       <Link
                         to={`/admin/editeur/${course.id}`}
                         className="-my-1.5 inline-flex min-h-11 items-center text-base font-medium text-foreground transition-colors hover:text-primary"
@@ -122,6 +132,8 @@ export default function AdminCourses() {
                       {course.description && (
                         <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{course.description}</p>
                       )}
+                      </div>
+                      </div>
                     </TD>
                     <TD className="text-sm text-muted-foreground">
                       {course.profiles?.name ?? '—'}
@@ -178,7 +190,7 @@ export default function AdminCourses() {
             {courses.map((course) => {
               const lessonCount = course.lessons?.length ?? 0
               return (
-                <div key={course.id} className="py-4">
+                <div key={course.id} className="p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <Link

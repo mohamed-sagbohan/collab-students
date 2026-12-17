@@ -2,6 +2,7 @@ import { Outlet, Link, useLocation } from 'react-router'
 import { GraduationCap, Check } from 'lucide-react'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { SkipLink } from '../components/ui/SkipLink'
+import Scene3D from '../components/three/Scene3D'
 
 const highlights = [
   'Cours conçus pour les vrais débutants',
@@ -31,6 +32,11 @@ function BrandMark({ compact = false }) {
   )
 }
 
+const SCENES = {
+  '/register': 'card',
+  '/forgot-password': 'envelope',
+}
+
 export default function AuthLayout() {
   const location = useLocation()
 
@@ -39,11 +45,17 @@ export default function AuthLayout() {
       <SkipLink />
 
       {/* Panneau gauche — contexte produit, pas habillage décoratif */}
-      <aside className="hidden w-[42%] shrink-0 flex-col justify-between border-r border-border bg-card p-12 lg:flex">
+      <aside className="hidden w-[42%] shrink-0 flex-col justify-between gap-6 border-r border-border bg-card p-12 lg:flex">
         <BrandMark />
 
+        <Scene3D
+          key={location.pathname}
+          name={SCENES[location.pathname] ?? 'padlock'}
+          eager
+          className="enter-fade mx-auto w-full max-w-sm"
+        />
+
         <div className="max-w-lg">
-          <p className="eyebrow mb-4">Plateforme gratuite</p>
           <p className="type-h2 mb-8 text-foreground">
             Apprendre l'informatique,
             <br />

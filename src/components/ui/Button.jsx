@@ -4,17 +4,18 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
- * Bouton — une seule hauteur de cible (44 px minimum), rayon 8 px,
- * aucune ombre ni dégradé. Le libellé reste lisible en 14 px / 500.
+ * Bouton — une touche de clavier : une tranche visible, qui s'enfonce au
+ * clic. Cible de 44 px minimum, rayon 8 px. Seules les actions ont ce relief,
+ * pour qu'un débutant reconnaisse tout de suite ce qui se presse.
  */
 export const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap',
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        primary: 'key key-primary bg-primary text-primary-foreground hover:bg-primary-hover',
         secondary:
-          'bg-card border border-border text-foreground hover:bg-muted',
+          'key bg-card border border-border text-foreground hover:bg-muted',
         ghost: 'text-muted-foreground hover:text-foreground hover:bg-muted',
         destructive:
           'bg-destructive text-destructive-foreground hover:opacity-90',

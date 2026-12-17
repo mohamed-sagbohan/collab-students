@@ -12,8 +12,12 @@ import { useToast } from '../../components/ui/Toast'
 import { useChatWidget } from '../../components/chat/ChatWidget'
 import ExerciseRunner from '../../components/exercises/ExerciseRunner'
 import { useKeyboardType, KeyboardPicker, KeyboardCheatSheet } from '../../components/KeyboardSetup'
+import Scene3D from '../../components/three/Scene3D'
 import LessonComments from '../../components/LessonComments'
 import { cn } from '../../lib/utils'
+import { useMoment } from '../../lib/moments'
+import { STROKE_HIDDEN } from '../../lib/strokeHidden'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 import { queryWithDifficulty, isWorkshopExercise } from '../../lib/workshop'
 
 const isTypingEx = (ex) => ex.questions?.some((q) => q.type === 'dactylographie')
@@ -81,6 +85,9 @@ export default function LessonReader() {
   const [readProgress, setReadProgress] = useState(0)
   const [readDone, setReadDone] = useState(false)
   const readEndRef = useRef(null)
+  const validationRef = useRef(null)
+  // Vrai seulement si la leçon vient d'être validée ici (pas à la relecture).
+  const [justCompleted, setJustCompleted] = useState(false)
 
   useEffect(() => {
     // Repart en haut de page quand on change de leçon (nav précédente/suivante)
@@ -129,12 +136,12 @@ export default function LessonReader() {
   // Leçons sœurs pour la navigation précédente/suivante — même clé et même
   // requête que CourseDetail : servie depuis le cache React Query quand on
   // arrive depuis la page du cours.
-  const { data: course } = useQuery({
+  const { data: course, isPending: coursePending } = useQuery({
     queryKey: ['course', courseId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('courses')
-        .select('id, title, description, fiche_content, youtube_videos, sequential, lessons(id, title, order_index)')
+        .select('id, title, description, fiche_content, youtube_videos, sequential, level, duration_min, lessons(id, title, order_index)')
         .eq('id', courseId)
         .single()
       if (error) throw error
@@ -147,16 +154,17 @@ export default function LessonReader() {
 
   // Progression sur tout le cours (même clé/requête que CourseDetail :
   // servie depuis le cache) — sert au verrouillage séquentiel.
-  const { data: courseProgress = [] } = useQuery({
+  const { data: courseProgress = [], isSuccess: progressKnown, isPending: progressPending } = useQuery({
     queryKey: ['course-progress', user?.id, courseId],
     queryFn: async () => {
       const lessonIds = course?.lessons?.map((l) => l.id) ?? []
       if (!lessonIds.length) return []
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('progress')
         .select('lesson_id, completed, completed_at')
         .eq('user_id', user.id)
         .in('lesson_id', lessonIds)
+      if (error) throw error
       return data ?? []
     },
     enabled: !!user && !!course,
@@ -191,21 +199,26 @@ export default function LessonReader() {
 
   const markComplete = useMutation({
     mutationFn: async () => {
+      // Clé (apprenant, leçon) : revalider depuis un autre onglet met la ligne
+      // à jour au lieu d'échouer sur un doublon.
       const { error } = await supabase.from('progress').upsert({
         user_id: user.id,
         lesson_id: lessonId,
         completed: true,
         completed_at: new Date().toISOString(),
-      })
+      }, { onConflict: 'user_id,lesson_id' })
       if (error) throw error
     },
     onSuccess: () => {
+      setJustCompleted(true)
       queryClient.invalidateQueries({ queryKey: ['progress'] })
       queryClient.invalidateQueries({ queryKey: ['progress-stats'] })
       queryClient.invalidateQueries({ queryKey: ['course-progress'] })
       queryClient.invalidateQueries({ queryKey: ['my-course-progress'] })
       queryClient.invalidateQueries({ queryKey: ['last-activity'] })
       queryClient.invalidateQueries({ queryKey: ['activity-streak'] })
+      // Valider une leçon peut débloquer un badge (trigger de la migration 008).
+      queryClient.invalidateQueries({ queryKey: ['user-badges'] })
     },
     onError: (err) => {
       // Le trigger serveur (migration 029) est la vérité : on traduit ses refus.
@@ -243,9 +256,13 @@ export default function LessonReader() {
   // les suivantes attendent leur tour.
   const doneSet = new Set(courseProgress.filter((p) => p.completed).map((p) => p.lesson_id))
   const firstTodoIndex = siblings.findIndex((l) => !doneSet.has(l.id))
+  const followsOrder = !!course?.sequential && profile?.role === 'apprenante'
+  // Tant que la progression n'est pas connue, on n'affiche ni la leçon ni le
+  // verrou ; si elle ne charge pas, le serveur reste le garde-fou.
+  const lockPending = coursePending || (followsOrder && progressPending)
   const isLocked =
-    !!course?.sequential &&
-    profile?.role === 'apprenante' &&
+    followsOrder &&
+    progressKnown &&
     firstTodoIndex !== -1 &&
     lessonIndex > firstTodoIndex
 
@@ -278,6 +295,28 @@ export default function LessonReader() {
   ]
   const activeStep = steps.findIndex((st) => !st.done)
 
+  // Leçons terminées dans ce cours, celle-ci comprise dès sa validation.
+  const courseDone = new Set(siblings.filter((l) => doneSet.has(l.id)).map((l) => l.id))
+  if (progress?.completed && lessonIndex >= 0) courseDone.add(lessonId)
+
+  const celebrate = justCompleted && !!progress?.completed
+  useMoment(validationRef, celebrate, (tl) => {
+    tl.from('[data-dot]', { scale: 0.6, duration: 0.45, ease: 'back.out(2.5)' }, 0)
+      .fromTo('[data-dot] svg path', STROKE_HIDDEN, { strokeDashoffset: 0, duration: 0.35, ease: 'power1.out' }, 0.15)
+      .from('[data-course-progress] [role="progressbar"] > div', {
+        scaleX: (courseDone.size - 1) / Math.max(1, courseDone.size),
+        transformOrigin: '0 50%',
+        duration: 0.7,
+        ease: 'power2.inOut',
+      }, 0.4)
+      .from('[data-next]', { opacity: 0, y: 8, duration: 0.35, ease: 'power2.out' }, 0.8)
+  })
+  useEffect(() => {
+    // Le bouton cliqué vient de disparaître : le focus passe au titre, ce qui
+    // annonce aussi la réussite aux lecteurs d'écran.
+    if (celebrate) validationRef.current?.querySelector('[data-step-title]')?.focus({ preventScroll: true })
+  }, [celebrate])
+
   const goToStep = useCallback((id) => {
     const el = document.getElementById(id)
     if (!el) return
@@ -294,9 +333,9 @@ export default function LessonReader() {
     })
     observer.observe(el)
     return () => observer.disconnect()
-  }, [readDone, lesson?.id, isLocked, isLoading])
+  }, [readDone, lesson?.id, isLocked, isLoading, lockPending])
 
-  if (isLoading) {
+  if (isLoading || (lockPending && !error)) {
     return (
       <div className="mx-auto max-w-3xl">
         <Skeleton className="h-3 w-28" />
@@ -380,6 +419,8 @@ export default function LessonReader() {
 
         {/* ── En-tête ───────────────────────────────────────────── */}
         <header className="mt-2 border-b border-border pb-8">
+          <div className="flex items-center justify-between gap-6">
+          <div className="min-w-0">
           {course?.title && (
             <p className="text-sm font-medium text-muted-foreground">{course.title}</p>
           )}
@@ -401,6 +442,9 @@ export default function LessonReader() {
               </span>
             )}
           </p>
+          </div>
+          <Scene3D name="keys" eager className="-my-2 hidden w-44 shrink-0 sm:block md:w-52" />
+          </div>
 
           {/* Parcours de la leçon */}
           <nav aria-label="Parcours de la leçon" className="mt-6">
@@ -529,6 +573,7 @@ export default function LessonReader() {
 
         {/* ── Dernière étape : validation ──────────────────────── */}
         <section
+          ref={validationRef}
           id="etape-validation"
           aria-labelledby="etape-validation-titre"
           className={cn(
@@ -537,7 +582,9 @@ export default function LessonReader() {
           )}
         >
           <div className="flex items-start gap-4">
-            <StepDot n={steps.length} done={!!progress?.completed} active={activeStep === steps.length - 1} />
+            <span data-dot className="shrink-0">
+              <StepDot n={steps.length} done={!!progress?.completed} active={activeStep === steps.length - 1} />
+            </span>
             <div className="min-w-0 flex-1">
               <p className="eyebrow">Étape {steps.length} · Validation</p>
               <h3
@@ -555,7 +602,21 @@ export default function LessonReader() {
                     Votre progression est enregistrée.
                     {nextLesson ? ' La suite vous attend.' : ' C’était la dernière leçon de ce cours.'}
                   </p>
-                  <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                  {siblings.length > 0 && (
+                    <div data-course-progress className="mt-4 max-w-sm">
+                      <p className="text-sm tabular-nums text-foreground">
+                        {courseDone.size} leçon{courseDone.size > 1 ? 's' : ''} sur {siblings.length} dans ce cours
+                      </p>
+                      <ProgressBar
+                        className="mt-2"
+                        value={courseDone.size}
+                        max={siblings.length}
+                        variant="success"
+                        label="Progression dans le cours"
+                      />
+                    </div>
+                  )}
+                  <div data-next className="mt-5 flex flex-col gap-3 sm:flex-row">
                     {nextLesson ? (
                       <Link
                         to={`/cours/${courseId}/lecons/${nextLesson.id}`}

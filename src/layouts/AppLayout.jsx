@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router'
 import Navbar from '../components/Navbar'
 import BottomNav from '../components/BottomNav'
+import BadgeUnlock from '../components/BadgeUnlock'
 import ChatWidget, { ChatWidgetProvider } from '../components/chat/ChatWidget'
 import CallHistoryWidget from '../components/calls/CallHistoryWidget'
 import { SkipLink } from '../components/ui/SkipLink'
@@ -28,6 +29,7 @@ export default function AppLayout() {
           </div>
         </main>
         <BottomNav />
+        <BadgeUnlock />
         <ChatWidget />
         <CallHistoryWidget />
       </div>

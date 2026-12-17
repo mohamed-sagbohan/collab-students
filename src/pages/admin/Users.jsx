@@ -1,24 +1,20 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { Trash2, Users, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
+import { ROLE_LABEL } from '../../lib/roles'
 import { Skeleton } from '../../components/Skeleton'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Avatar } from '../../components/ui/Avatar'
 import { useToast } from '../../components/ui/Toast'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { LoadError } from '../../components/ui/LoadError'
 import { TableShell, Table, THead, TH, TBody, TR, TD, MobileCards } from '../../components/ui/Table'
 
 const ROLES = ['apprenante', 'formateur', 'admin']
 const PAGE_SIZE = 25
-
-const ROLE_LABEL = {
-  apprenante: 'Apprenante',
-  formateur: 'Formateur',
-  admin: 'Administrateur',
-}
 
 export default function AdminUsers() {
   const queryClient = useQueryClient()
@@ -40,7 +36,7 @@ export default function AdminUsers() {
     return () => clearTimeout(id)
   }, [search])
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['admin-users', page, debounced],
     queryFn: async () => {
       let q = supabase
@@ -60,14 +56,25 @@ export default function AdminUsers() {
   const totalCount = data?.count ?? 0
   const pageCount = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
 
+  // Dernière personne de la dernière page supprimée : on recule d'une page.
+  useEffect(() => {
+    if (data && page > pageCount - 1) setPage(pageCount - 1)
+  }, [data, page, pageCount])
+
+  const refreshUsers = () => {
+    for (const key of ['admin-users', 'admin-stats', 'admin-newcomers', 'analytics-global', 'students-directory']) {
+      queryClient.invalidateQueries({ queryKey: [key] })
+    }
+  }
+
   const updateRole = useMutation({
     mutationFn: async ({ id, role }) => {
       const { error } = await supabase.from('profiles').update({ role }).eq('id', id)
       if (error) throw error
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['admin-users'] })
-      toast.success(`Rôle mis à jour : ${variables.role}.`)
+      refreshUsers()
+      toast.success(`Rôle mis à jour : ${ROLE_LABEL[variables.role] ?? variables.role}.`)
     },
     onError: () => toast.error('Impossible de modifier le rôle. Réessayez.'),
   })
@@ -81,11 +88,23 @@ export default function AdminUsers() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-users'] })
+      refreshUsers()
       toast.success('Utilisateur supprimé.')
     },
     onError: () => toast.error("Impossible de supprimer l'utilisateur. Réessayez."),
   })
+
+  const handleRole = async (target, role) => {
+    if (role === 'admin') {
+      const ok = await confirm({
+        title: 'Donner tous les droits ?',
+        description: `${target.name} pourra gérer les comptes, les cours et les messages de toute la plateforme.`,
+        confirmLabel: 'Nommer administrateur',
+      })
+      if (!ok) return
+    }
+    updateRole.mutate({ id: target.id, role })
+  }
 
   const handleDelete = async (id, name) => {
     const ok = await confirm({
@@ -103,7 +122,8 @@ export default function AdminUsers() {
       <PageHeader
         eyebrow="Administration"
         title="Utilisateurs"
-        description={`${isLoading ? '—' : totalCount} compte${totalCount !== 1 ? 's' : ''} inscrit${totalCount !== 1 ? 's' : ''}`}
+        scene="people"
+        description={data ? `${totalCount} compte${totalCount !== 1 ? 's' : ''} inscrit${totalCount !== 1 ? 's' : ''}` : '—'}
       />
 
       {deleteUser.isError && (
@@ -122,6 +142,8 @@ export default function AdminUsers() {
         />
       </label>
 
+      {isError && !data && <LoadError what="les comptes" onRetry={refetch} retrying={isFetching} />}
+
       {isLoading && (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
@@ -137,7 +159,7 @@ export default function AdminUsers() {
       )}
 
       {!isLoading && users?.length > 0 && (
-        <div className="border-y border-border">
+        <div className="panel overflow-hidden">
 
           {/* Table desktop */}
           <TableShell stickyHeader>
@@ -158,7 +180,7 @@ export default function AdminUsers() {
                           <Avatar name={user.name} className="w-9 h-9" />
                           <div>
                             <p className="font-medium text-foreground">{user.name}</p>
-                            <p className="mt-0.5 font-mono text-xs text-muted-foreground">{user.id.slice(0, 8)}…</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">{user.id.slice(0, 8)}…</p>
                           </div>
                         </div>
                       </TD>
@@ -168,7 +190,9 @@ export default function AdminUsers() {
                       <TD>
                         <select
                           value={user.role}
-                          onChange={(e) => updateRole.mutate({ id: user.id, role: e.target.value })}
+                          onChange={(e) => handleRole(user, e.target.value)}
+                          disabled={isSelf || updateRole.isPending}
+                          title={isSelf ? 'Vous ne pouvez pas changer votre propre rôle' : undefined}
                           aria-label={`Rôle de ${user.name}`}
                           className="h-11 cursor-pointer rounded-lg border border-border bg-card px-3 text-sm text-foreground transition-colors hover:border-muted-foreground/60"
                         >
@@ -208,7 +232,9 @@ export default function AdminUsers() {
                   </div>
                   <select
                     value={user.role}
-                    onChange={(e) => updateRole.mutate({ id: user.id, role: e.target.value })}
+                    onChange={(e) => handleRole(user, e.target.value)}
+                          disabled={isSelf || updateRole.isPending}
+                          title={isSelf ? 'Vous ne pouvez pas changer votre propre rôle' : undefined}
                     aria-label={`Rôle de ${user.name}`}
                     className="h-11 shrink-0 cursor-pointer rounded-lg border border-border bg-card px-2 text-sm text-foreground"
                   >

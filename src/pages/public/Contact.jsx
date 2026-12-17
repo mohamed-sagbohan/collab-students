@@ -9,6 +9,7 @@ export default function Contact() {
 
   return (
     <InfoPage
+      scene="envelope"
       title="Contact"
       intro="LearnIT n’a pas de service client téléphonique. Les échanges passent par la messagerie du site, pour garder une trace et protéger vos données."
     >

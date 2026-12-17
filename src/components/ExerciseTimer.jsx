@@ -1,27 +1,39 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Clock } from 'lucide-react'
 
 export default function ExerciseTimer({ duration, running, onTimeUp }) {
   const [remaining, setRemaining] = useState(duration)
 
+  const deadlineRef = useRef(null)
+  const onTimeUpRef = useRef(onTimeUp)
   useEffect(() => {
-    setRemaining(duration)
-  }, [duration])
+    onTimeUpRef.current = onTimeUp
+  })
 
+  // Le temps restant se calcule sur une heure de fin fixe : un onglet en
+  // arrière-plan ou un ordinateur en veille ne rallonge pas l'exercice.
   useEffect(() => {
-    if (!running || remaining <= 0) return
-    const id = setInterval(() => {
-      setRemaining((r) => {
-        if (r <= 1) {
-          clearInterval(id)
-          onTimeUp?.()
-          return 0
-        }
-        return r - 1
-      })
-    }, 1000)
-    return () => clearInterval(id)
-  }, [running]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!running) return
+    deadlineRef.current ??= Date.now() + duration * 1000
+    let finished = false
+    let id = null
+    const tick = () => {
+      if (finished) return
+      const left = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000))
+      setRemaining(left)
+      if (left === 0) {
+        finished = true
+        clearInterval(id)
+        onTimeUpRef.current?.()
+      }
+    }
+    id = setInterval(tick, 250)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [running, duration])
 
   const pct = (remaining / duration) * 100
   const mins = Math.floor(remaining / 60)
@@ -33,7 +45,7 @@ export default function ExerciseTimer({ duration, running, onTimeUp }) {
       <div
         role="timer"
         aria-label={`Temps restant : ${mins} minute${mins > 1 ? 's' : ''} et ${secs} seconde${secs > 1 ? 's' : ''}`}
-        className="flex shrink-0 items-center gap-1.5 font-mono text-base font-semibold tabular-nums text-foreground"
+        className="flex shrink-0 items-center gap-1.5 text-base font-semibold tabular-nums text-foreground"
       >
         <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
         {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}

@@ -217,6 +217,7 @@ export function useStaffCalls({ callType = null, status = null, search = '', pag
     total: query.data?.total ?? 0,
     isLoading: query.isLoading,
     isError: query.isError,
+    refetch: query.refetch,
   }
 }
 

@@ -8,8 +8,8 @@ const PADDINGS = {
 }
 
 /**
- * Carte de base — filet 1 px, rayon 8 px, ombre unique très basse.
- * `interactive` change le filet au survol, sans déplacement ni zoom.
+ * Carte de base — posée sur la page : tranche et ombre communes.
+ * `interactive` la soulève au survol.
  */
 export function Card({ as: Tag = 'div', interactive = false, padding = 'md', className, children, ...props }) {
   return (
@@ -17,7 +17,7 @@ export function Card({ as: Tag = 'div', interactive = false, padding = 'md', cla
       className={cn(
         'bg-card border border-border rounded-lg shadow-card',
         PADDINGS[padding] ?? PADDINGS.md,
-        interactive && 'transition-colors hover:border-primary/40',
+        interactive && 'lift hover:border-primary/40',
         className
       )}
       {...props}

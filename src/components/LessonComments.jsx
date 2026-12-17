@@ -10,6 +10,7 @@ import { Avatar } from './ui/Avatar'
 import { Button } from './ui/Button'
 import { useToast } from './ui/Toast'
 import { useConfirm } from './ui/ConfirmDialog'
+import { LoadError } from './ui/LoadError'
 
 function timeAgo(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -22,7 +23,7 @@ function timeAgo(dateStr) {
 }
 
 function CommentForm({ lessonId, parentId = null, parentAuthor = null, onCancel, onSuccess }) {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const queryClient = useQueryClient()
   const toast = useToast()
   const [content, setContent] = useState('')
@@ -47,7 +48,7 @@ function CommentForm({ lessonId, parentId = null, parentAuthor = null, onCancel,
 
   return (
     <div className="flex gap-3">
-      <Avatar name={user?.email} size="sm" className="sm:w-8 sm:h-8 mt-1" />
+      <Avatar name={profile?.name} size="sm" className="sm:w-8 sm:h-8 mt-1" />
       <div className="flex-1">
         {parentAuthor && (
           <p className="text-xs text-primary font-medium mb-1.5 flex items-center gap-1">
@@ -58,6 +59,7 @@ function CommentForm({ lessonId, parentId = null, parentAuthor = null, onCancel,
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
+          aria-label={parentId ? 'Votre réponse' : 'Votre question ou remarque'}
           placeholder={parentId ? 'Votre réponse…' : 'Posez une question ou partagez une remarque…'}
           rows={2}
           className="w-full resize-none rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-muted-foreground"
@@ -126,7 +128,7 @@ function CommentItem({ comment, lessonId, allComments }) {
             )}
             <span className="text-xs text-muted-foreground">{timeAgo(comment.created_at)}</span>
           </div>
-          <p className="mt-1 text-base leading-relaxed text-foreground">{comment.content}</p>
+          <p className="mt-1 whitespace-pre-line break-words text-base leading-relaxed text-foreground">{comment.content}</p>
           <div className="flex items-center gap-1 mt-0.5 -ml-2">
             {!comment.parent_id && (
               <button
@@ -187,7 +189,7 @@ export default function LessonComments({ lessonId }) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
 
-  const { data: comments = [], isLoading } = useQuery({
+  const { data: comments = [], isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['comments', lessonId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -245,6 +247,8 @@ export default function LessonComments({ lessonId }) {
         <div className="space-y-4">
           {Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
         </div>
+      ) : isError ? (
+        <LoadError what="les commentaires" onRetry={refetch} retrying={isFetching} />
       ) : rootComments.length === 0 ? (
         <EmptyState
           icon={MessageSquare}
@@ -253,7 +257,7 @@ export default function LessonComments({ lessonId }) {
           className="py-8"
         />
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="panel-list">
           {rootComments.map((comment) => (
             <li key={comment.id} className="py-5">
               <CommentItem comment={comment} lessonId={lessonId} allComments={comments} />

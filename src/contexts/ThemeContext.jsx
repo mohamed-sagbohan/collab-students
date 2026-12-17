@@ -3,8 +3,8 @@ import { createContext, useContext, useState, useEffect } from 'react'
 const ThemeContext = createContext(null)
 
 const THEME_COLOR = {
-  light: '#f3efe7',
-  dark: '#14120f',
+  light: '#e9eff6',
+  dark: '#0f1722',
 }
 
 export function ThemeProvider({ children }) {

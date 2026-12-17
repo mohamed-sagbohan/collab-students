@@ -10,7 +10,7 @@ const prefersReducedMotion = () =>
  * l'utilisateur préfère réduire les animations.
  */
 export function useCountUp(target, duration = 800) {
-  const [display, setDisplay] = useState(target)
+  const [display, setDisplay] = useState(() => (Number.isFinite(target) && !prefersReducedMotion() ? 0 : target))
   const fromRef = useRef(0)
 
   useEffect(() => {
@@ -26,7 +26,8 @@ export function useCountUp(target, duration = 800) {
     let raf
     const t0 = performance.now()
     const tick = (now) => {
-      const p = Math.min(1, (now - t0) / duration)
+      // L'horloge d'une image peut précéder t0 : jamais de progression négative.
+      const p = Math.min(1, Math.max(0, (now - t0) / duration))
       const eased = 1 - Math.pow(1 - p, 3)
       setDisplay(Math.round(from + (target - from) * eased))
       if (p < 1) {

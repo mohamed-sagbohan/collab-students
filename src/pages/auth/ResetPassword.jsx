@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router'
 import { CheckCircle, KeyRound, Loader2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
+import { translateAuthError } from '../../lib/authErrors'
 import { FormField } from '../../components/ui/FormField'
 import { Button, buttonVariants } from '../../components/ui/Button'
 import { PasswordInput } from '../../components/ui/PasswordInput'
@@ -81,7 +82,7 @@ export default function ResetPassword() {
       setSuccess(true)
       setTimeout(() => navigate('/', { replace: true }), 2500)
     } catch (err) {
-      setError(err.message || 'Erreur lors de la mise à jour du mot de passe.')
+      setError(translateAuthError(err, 'Impossible de modifier le mot de passe. Réessayez.'))
     } finally {
       setLoading(false)
     }
@@ -185,7 +186,7 @@ export default function ResetPassword() {
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              {password.length < 4 ? 'Trop court' : password.length < 8 ? 'Acceptable' : 'Bon mot de passe'}
+              {password.length < 6 ? 'Trop court' : password.length < 8 ? 'Acceptable' : 'Bon mot de passe'}
             </p>
           </div>
         )}

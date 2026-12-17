@@ -4,6 +4,7 @@ import { InfoPage, ArticleSection } from '../../components/public/InfoPage'
 export default function About() {
   return (
     <InfoPage
+      scene="computer"
       title="À propos de LearnIT"
       intro="LearnIT est une plateforme gratuite d’initiation à l’informatique, conçue pour les personnes qui n’ont jamais vraiment utilisé un ordinateur."
     >

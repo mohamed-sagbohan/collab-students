@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   XCircle, CheckCircle, Play, RotateCcw, ChevronRight, AlertCircle, AlertTriangle, BookOpen,
@@ -8,11 +8,15 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../contexts/AuthContext'
 import { Skeleton } from '../Skeleton'
 import { Button } from '../ui/Button'
-import { useToast } from '../ui/Toast'
 import { ProgressBar } from '../ui/ProgressBar'
+import { useCountUp } from '../../hooks/useCountUp'
+import { useMoment } from '../../lib/moments'
 import ExerciseTimer from '../ExerciseTimer'
 import TypingExercise from './TypingExercise'
 import { TARGET_ACCURACY, layoutFor } from '../../lib/keyboardLayout'
+
+// Seuil de réussite, identique à celui du garde-fou serveur (migration 029).
+const PASS_PCT = 60
 
 /* ══════════════════════════════════════════════════════════════
    Question QCM
@@ -101,7 +105,11 @@ function QuestionVraiFaux({ question, selected, onSelect, disabled }) {
    Résultats QCM/VF
 ══════════════════════════════════════════════════════════════ */
 function QuizResults({ questions, qcmResult, timeUp, onRetry, onContinue, continueLabel }) {
-  if (!qcmResult) return <Skeleton className="h-52" />
+  const scoreRef = useRef(null)
+  const shownPct = useCountUp(qcmResult.score_pct)
+  useMoment(scoreRef, true, (tl) => {
+    tl.from('[role="progressbar"] > div', { scaleX: 0, transformOrigin: '0 50%', duration: 0.8, ease: 'power2.out' })
+  })
 
   const resultsById = Object.fromEntries((qcmResult.results ?? []).map((r) => [r.id, r]))
   const scored = questions.map((q) => {
@@ -123,8 +131,10 @@ function QuizResults({ questions, qcmResult, timeUp, onRetry, onContinue, contin
   const verdict =
     pct >= 80
       ? 'Excellent travail. Vous maîtrisez cette leçon.'
-      : pct >= 50
-        ? 'C’est en bonne voie. Relisez les points manqués, puis réessayez.'
+      : pct >= PASS_PCT
+        ? 'Quiz réussi. Relisez les points manqués pour aller plus loin.'
+        : pct >= 50
+          ? `Vous y êtes presque : il faut ${PASS_PCT} % pour réussir. Relisez les points manqués, puis réessayez.`
         : 'Relisez la leçon, puis réessayez. Vous allez y arriver.'
 
   return (
@@ -137,10 +147,14 @@ function QuizResults({ questions, qcmResult, timeUp, onRetry, onContinue, contin
       )}
 
       {/* Score global */}
-      <div className="border-b border-border pb-6">
+      <div ref={scoreRef} className="border-b border-border pb-6">
         <p className="text-sm text-muted-foreground">Fiche de résultats</p>
         <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <p className={`type-h1 tabular-nums ${scoreColor}`}>{pct} %</p>
+          <p className={`type-h1 tabular-nums ${scoreColor}`}>
+            {/* Le décompte est visuel ; un lecteur d'écran n'entend que le score. */}
+            <span aria-hidden="true">{shownPct} %</span>
+            <span className="sr-only">{pct} %</span>
+          </p>
           <p className="text-sm text-muted-foreground">
             {correct} sur {total} bonne{correct > 1 ? 's' : ''} réponse{correct > 1 ? 's' : ''}
           </p>
@@ -155,7 +169,7 @@ function QuizResults({ questions, qcmResult, timeUp, onRetry, onContinue, contin
       </div>
 
       {/* Détail question par question */}
-      <ol className="divide-y divide-border border-b border-border">
+      <ol className="panel-list">
         {scored.map((q, i) => (
           <li key={q.id} className="py-4">
             <div className="flex items-start gap-3">
@@ -194,13 +208,13 @@ function QuizResults({ questions, qcmResult, timeUp, onRetry, onContinue, contin
       </ol>
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        {onContinue && pct >= 60 && (
+        {onContinue && pct >= PASS_PCT && (
           <Button size="lg" onClick={onContinue}>
             Continuer : {continueLabel ?? 'étape suivante'}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         )}
-        <Button size="lg" variant={onContinue && pct >= 60 ? 'secondary' : 'primary'} onClick={onRetry}>
+        <Button size="lg" variant={onContinue && pct >= PASS_PCT ? 'secondary' : 'primary'} onClick={onRetry}>
           <RotateCcw className="h-4 w-4" aria-hidden="true" /> Réessayer
         </Button>
       </div>
@@ -232,7 +246,7 @@ function ExerciseIdle({ exercise, questionCount, onStart, hideTitle }) {
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Target className="h-4 w-4" aria-hidden="true" />
-          60 % pour réussir
+          {PASS_PCT} % pour réussir
         </span>
         {exercise.duration_seconds && (
           <span className="inline-flex items-center gap-1.5">
@@ -298,7 +312,7 @@ function TypingIdle({ exercise, text, best, onStart, hideTitle, intro }) {
       {/* Aperçu du texte */}
       <figure className="mt-5 rounded-lg border border-border bg-muted/40 p-4">
         <figcaption className="text-sm font-medium text-foreground">Le texte à recopier</figcaption>
-        <blockquote className="mt-2 font-mono text-sm leading-relaxed text-muted-foreground">{text}</blockquote>
+        <blockquote className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</blockquote>
       </figure>
 
       {/* Déroulé */}
@@ -397,13 +411,13 @@ function ModeCard({ name, value, checked, onChange, icon: Icon, title, badge, de
 ══════════════════════════════════════════════════════════════ */
 export default function ExerciseRunner({ exerciseId, onComplete, onContinue, continueLabel, kbType, hideTitle = false, typingIntro }) {
   const { user } = useAuth()
-  const toast = useToast()
   const queryClient = useQueryClient()
 
   // Un nouveau résultat peut débloquer la validation de la leçon
   // (règles de la migration 029) et alimente le dashboard.
   const refreshResults = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['my-exercise-results'] })
+    queryClient.invalidateQueries({ queryKey: ['my-results'] })
     queryClient.invalidateQueries({ queryKey: ['activity-streak'] })
     queryClient.invalidateQueries({ queryKey: ['wpm-dashboard'] })
     queryClient.invalidateQueries({ queryKey: ['typing-best'] })
@@ -418,6 +432,13 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
   const [qcmResult, setQcmResult] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const answersRef = useRef({})
+  const submittingRef = useRef(false)
+  const advanceRef = useRef(null)
+  // Frappes terminées mais pas encore enregistrées (connexion coupée).
+  const [unsaved, setUnsaved] = useState([])
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => () => clearTimeout(advanceRef.current), [])
 
   const { data: exercise, isLoading, isError, refetch } = useQuery({
     queryKey: ['exercise-full', exerciseId],
@@ -452,22 +473,30 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
     enabled: !!user?.id && !!isTypingExercise,
   })
 
-  const submitQcm = useCallback(async (finalAnswers) => {
-    if (!user?.id) return
-    const qcmQuestions = exercise?.questions?.filter((q) => q.type !== 'dactylographie') ?? []
-    if (qcmQuestions.length === 0) return
-    const { data, error } = await supabase.rpc('submit_qcm_result', {
-      p_exercise_id: exerciseId,
-      p_answers: finalAnswers,
-    })
-    if (error) {
-      console.warn('submit_qcm_result:', error.message)
-      toast.error("Impossible d'enregistrer vos réponses. Vérifiez votre connexion et réessayez.")
-      return
+  // Envoie le quiz une seule fois : la fin du temps et le dernier clic peuvent
+  // tomber en même temps. En cas d'échec, les réponses restent prêtes à partir.
+  const submitQuiz = useCallback(async () => {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    clearTimeout(advanceRef.current)
+    setPhase('grading')
+    try {
+      const { data, error } = await supabase.rpc('submit_qcm_result', {
+        p_exercise_id: exerciseId,
+        p_answers: answersRef.current,
+      })
+      if (error) throw error
+      if (!data) throw new Error('réponse vide')
+      setQcmResult(data)
+      setPhase('completed')
+      refreshResults()
+    } catch (err) {
+      console.warn('submit_qcm_result:', err?.message ?? err)
+      setPhase('failed')
+    } finally {
+      submittingRef.current = false
     }
-    setQcmResult(data)
-    refreshResults()
-  }, [user?.id, exerciseId, exercise?.questions, toast, refreshResults])
+  }, [exerciseId, refreshResults])
 
   const handleAnswer = (questionId, answer) => {
     if (!timerStarted) setTimerStarted(true)
@@ -479,46 +508,45 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
   const handleTimeUp = useCallback(() => {
     setTimeUp(true)
     const hasDactylo = exercise?.questions?.some((q) => q.type === 'dactylographie')
-    if (!hasDactylo) {
-      setPhase('grading')
-      submitQcm(answersRef.current).finally(() => setPhase('completed'))
-    }
-  }, [exercise, submitQcm])
+    if (!hasDactylo) submitQuiz()
+  }, [exercise, submitQuiz])
 
-  const handleNext = async () => {
+  // L'index suivant part de la question affichée : deux appels pour la même
+  // question mènent au même endroit, aucune n'est sautée.
+  const handleNext = () => {
     const questions = exercise?.questions ?? []
-    if (currentIndex < questions.length - 1) {
-      setCurrentIndex((i) => i + 1)
-    } else {
-      setPhase('grading')
-      await submitQcm(answersRef.current)
-      setPhase('completed')
-    }
+    if (currentIndex < questions.length - 1) setCurrentIndex(currentIndex + 1)
+    else submitQuiz()
   }
+
+  const saveTyping = useCallback(async (rows) => {
+    setSaving(true)
+    try {
+      const { error } = await supabase.from('exercise_results').insert(rows)
+      if (error) throw error
+      setUnsaved((list) => list.filter((r) => !rows.includes(r)))
+      refreshResults()
+    } catch (err) {
+      console.warn('exercise_results insert:', err?.message ?? err)
+      setUnsaved((list) => [...list.filter((r) => !rows.includes(r)), ...rows])
+    } finally {
+      setSaving(false)
+    }
+  }, [refreshResults])
 
   const handleTypingComplete = useCallback((result) => {
     if (user?.id) {
-      supabase.from('exercise_results').insert({
+      saveTyping([{
         user_id: user.id,
         exercise_id: exerciseId,
         result_type: 'dactylographie',
         wpm: result.wpm,
         accuracy: result.accuracy,
         elapsed_sec: result.elapsedSec,
-      }).then(({ error }) => {
-        if (error) {
-          console.warn('exercise_results insert:', error.message)
-          toast.error("Votre résultat n'a pas pu être enregistré. Vérifiez votre connexion.")
-        } else {
-          refreshResults()
-        }
-      }).catch((err) => {
-        console.warn('exercise_results insert:', err?.message ?? err)
-        toast.error("Votre résultat n'a pas pu être enregistré. Vérifiez votre connexion.")
-      })
+      }])
     }
     onComplete?.()
-  }, [user?.id, exerciseId, onComplete, toast, refreshResults])
+  }, [user?.id, exerciseId, onComplete, saveTyping])
 
   // Recommencer la frappe dans le même mode, sans repasser par l'accueil
   // (le chrono repart de zéro : timer et zone de frappe sont remontés).
@@ -529,6 +557,7 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
   }
 
   const handleRetry = () => {
+    clearTimeout(advanceRef.current)
     setPhase('idle')
     setTrainingMode(false)
     setTimerStarted(false)
@@ -597,6 +626,22 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
     )
   }
 
+  /* ── ENVOI IMPOSSIBLE ── */
+  if (phase === 'failed') {
+    return (
+      <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-5">
+        <p className="font-medium text-foreground">Vos réponses n’ont pas pu être envoyées.</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Elles sont conservées sur cette page. Vérifiez votre connexion, puis renvoyez-les.
+        </p>
+        <Button onClick={submitQuiz} className="mt-4">
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          Renvoyer mes réponses
+        </Button>
+      </div>
+    )
+  }
+
   /* ── RÉSULTATS QCM/VF ── */
   if (phase === 'completed') {
     return (
@@ -614,6 +659,18 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
   /* ── RUNNING ── */
   return (
     <div>
+      {unsaved.length > 0 && (
+        <div role="alert" className="mb-6 flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm leading-relaxed text-foreground">
+            <span className="font-medium">Votre résultat n’a pas été enregistré.</span>{' '}
+            Vérifiez votre connexion, puis réessayez sans quitter cette page.
+          </p>
+          <Button variant="secondary" onClick={() => saveTyping(unsaved)} loading={saving} className="shrink-0">
+            Enregistrer mon résultat
+          </Button>
+        </div>
+      )}
+
       {/* Header : timer + progression */}
       <div className="mb-6 space-y-3">
         {/* Timer uniquement en mode examen */}
@@ -660,6 +717,7 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
             onComplete={handleTypingComplete}
             onStart={() => setTimerStarted(true)}
             onRetry={restartTyping}
+            onChangeMode={exercise.duration_seconds ? handleRetry : undefined}
             onContinue={onContinue}
             continueLabel={continueLabel}
             exerciseId={exerciseId}
@@ -698,7 +756,8 @@ export default function ExerciseRunner({ exerciseId, onComplete, onContinue, con
               selected={answers[currentQuestion.id]}
               onSelect={(ans) => {
                 handleAnswer(currentQuestion.id, ans)
-                setTimeout(handleNext, 400)
+                clearTimeout(advanceRef.current)
+                advanceRef.current = setTimeout(handleNext, 400)
               }}
               disabled={timeUp}
             />

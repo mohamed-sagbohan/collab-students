@@ -3,10 +3,12 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
+import { STROKE_HIDDEN } from './strokeHidden'
 
 /**
  * Point d'entrée unique de GSAP. N'importer ce module que depuis des pages
- * chargées en lazy (accueil, guide) : l'espace connecté n'en paie pas le poids.
+ * chargées en lazy (accueil, guide). L'espace connecté passe par lib/moments.js,
+ * qui précharge le cœur de GSAP en tâche de fond.
  */
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText)
 
@@ -23,15 +25,7 @@ export const MEDIA = {
 
 /** Tween qui trace un tracé SVG de bout en bout (état final : tracé normal). */
 export function drawStroke(target, vars) {
-  return gsap.fromTo(
-    target,
-    {
-      strokeDasharray: (i, el) => `${el.getTotalLength()} ${el.getTotalLength() * 2}`,
-      // Léger dépassement : évite le point laissé par les extrémités arrondies.
-      strokeDashoffset: (i, el) => el.getTotalLength() * 1.05 + 1,
-    },
-    { strokeDashoffset: 0, ease: 'none', ...vars }
-  )
+  return gsap.fromTo(target, STROKE_HIDDEN, { strokeDashoffset: 0, ease: 'none', ...vars })
 }
 
 /**

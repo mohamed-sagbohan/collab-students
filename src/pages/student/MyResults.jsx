@@ -1,10 +1,12 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ClipboardList, ChevronRight, RotateCcw } from 'lucide-react'
+import { ClipboardList, ChevronRight, Keyboard, ListChecks, RotateCcw } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { Skeleton } from '../../components/Skeleton'
+import { StatCard } from '../../components/ui/StatCard'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { cn } from '../../lib/utils'
 
@@ -102,13 +104,12 @@ export default function MyResults() {
 
   return (
     <div>
-      <header className="border-b border-border pb-8">
-        <p className="eyebrow">Progression</p>
-        <h1 className="type-h1 mt-2">Mes résultats</h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Vos scores aux quiz et vos performances de frappe, exercice par exercice.
-        </p>
-      </header>
+      <PageHeader
+        scene="trophy"
+        eyebrow="Progression"
+        title="Mes résultats"
+        description="Vos scores aux quiz et vos performances de frappe, exercice par exercice."
+      />
 
       {isError && (
         <div
@@ -130,51 +131,30 @@ export default function MyResults() {
 
       {!isError && rows.length > 0 && (
         <>
-          {/* Vue d'ensemble — lignes chiffrées séparées par des filets */}
-          <dl className="grid grid-cols-1 divide-y divide-border border-b border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="py-5 sm:px-5 sm:first:pl-0">
-              <dt className="text-sm text-muted-foreground">Quiz réussis</dt>
-              <dd className="mt-1 text-2xl font-medium tabular-nums text-foreground">
-                {passed.length}
-                <span className="text-base font-normal text-muted-foreground"> / {quizzes.length}</span>
-              </dd>
-            </div>
-            <div className="py-5 sm:px-5">
-              <dt className="text-sm text-muted-foreground">À retravailler</dt>
-              <dd
-                className={cn(
-                  'mt-1 text-2xl font-medium tabular-nums',
-                  toRetry.length > 0 ? 'text-destructive' : 'text-foreground'
-                )}
-              >
-                {toRetry.length}
-              </dd>
-            </div>
-            <div className="py-5 sm:px-5 sm:last:pr-0">
-              <dt className="text-sm text-muted-foreground">Record de frappe</dt>
-              <dd className="mt-1 text-2xl font-medium tabular-nums text-foreground">
-                {bestWpm ? (
-                  <>
-                    {bestWpm}
-                    <span className="text-base font-normal text-muted-foreground"> mots/min</span>
-                  </>
-                ) : (
-                  '—'
-                )}
-              </dd>
-            </div>
-          </dl>
+          {/* Vue d'ensemble */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+            <StatCard icon={ListChecks} tone="green" label="Quiz réussis" value={passed.length} unit={`sur ${quizzes.length}`} />
+            <StatCard icon={RotateCcw} tone="coral" label="À retravailler" value={toRetry.length} />
+            <StatCard
+              icon={Keyboard}
+              tone="gold"
+              label="Record de frappe"
+              value={bestWpm || '—'}
+              unit={bestWpm ? 'mots/min' : undefined}
+              className="col-span-2 lg:col-span-1"
+            />
+          </div>
 
           {/* Quiz à retravailler */}
           {toRetry.length > 0 && (
             <section aria-labelledby="retry-title" className="mt-10">
-              <div className="flex items-center gap-2 border-b border-border pb-3">
+              <div className="flex items-center gap-2 pb-4">
                 <RotateCcw className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 <h2 id="retry-title" className="type-h3">
                   À retravailler
                 </h2>
               </div>
-              <ul className="divide-y divide-border border-b border-border">
+              <ul className="panel-list">
                 {toRetry.map((q) => (
                   <li key={q.exerciseId}>
                     <Link
@@ -206,7 +186,7 @@ export default function MyResults() {
           {/* Tous les quiz */}
           {quizzes.length > 0 && (
             <section aria-labelledby="quiz-title" className="mt-10">
-              <div className="flex items-baseline justify-between gap-2 border-b border-border pb-3">
+              <div className="flex items-baseline justify-between gap-2 pb-4">
                 <h2 id="quiz-title" className="type-h3">
                   Mes quiz
                 </h2>
@@ -214,7 +194,7 @@ export default function MyResults() {
                   {quizzes.length} quiz
                 </p>
               </div>
-              <ul className="divide-y divide-border border-b border-border">
+              <ul className="panel-list">
                 {quizzes.map((q) => (
                   <li key={q.exerciseId}>
                     <Link
@@ -248,7 +228,7 @@ export default function MyResults() {
           {/* Dactylographie */}
           {typing.length > 0 && (
             <section aria-labelledby="typing-title" className="mt-10">
-              <div className="flex items-baseline justify-between gap-2 border-b border-border pb-3">
+              <div className="flex items-baseline justify-between gap-2 pb-4">
                 <h2 id="typing-title" className="type-h3">
                   Dactylographie
                 </h2>
@@ -256,7 +236,7 @@ export default function MyResults() {
                   {typing.length} exercice{typing.length > 1 ? 's' : ''}
                 </p>
               </div>
-              <ul className="divide-y divide-border border-b border-border">
+              <ul className="panel-list">
                 {typing.map((t) => (
                   <li key={t.exerciseId}>
                     <Link

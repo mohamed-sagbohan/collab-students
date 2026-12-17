@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, BookOpen, CheckCircle } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { courseScene } from '../../lib/courseScene'
+import StaticObject from '../three/StaticObject'
 
 function lessonLabel(count) {
   return `${count} leçon${count !== 1 ? 's' : ''}`
@@ -52,14 +54,19 @@ export default function CourseSpotlight({ courses = [] }) {
 
       {/* Aperçu */}
       <article className="rounded-lg border border-border bg-background p-5 sm:p-6" aria-live="polite">
-        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <BookOpen className="h-4 w-4" aria-hidden="true" />
-          Cours sélectionné
-        </p>
-        <h3 className="type-h3 mt-3 text-foreground">{active.title}</h3>
-        {active.description && (
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{active.description}</p>
-        )}
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              Cours sélectionné
+            </p>
+            <h3 className="type-h3 mt-3 text-foreground">{active.title}</h3>
+            {active.description && (
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{active.description}</p>
+            )}
+          </div>
+          <StaticObject key={active.id} name={courseScene(active.title)} className="enter-fade w-28 sm:w-40" />
+        </div>
 
         <p className="mt-4 text-sm font-medium text-foreground">{lessonLabel(active.lessonCount ?? 0)}</p>
 

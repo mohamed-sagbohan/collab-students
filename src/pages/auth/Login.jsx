@@ -2,6 +2,7 @@ import { useState, useId } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { useAuth } from '../../contexts/AuthContext'
 import { useCaptcha } from '../../components/Turnstile'
+import { translateAuthError } from '../../lib/authErrors'
 import { FormField } from '../../components/ui/FormField'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -24,16 +25,7 @@ export default function Login() {
       navigate('/')
     } catch (err) {
       resetCaptcha() // jeton à usage unique : on en redemande un pour le prochain essai
-      const msg = err.message?.toLowerCase() ?? ''
-      // Supabase renvoie "Email not confirmed" si l'email n'est pas confirmé
-      if (msg.includes('email not confirmed')) {
-        setError("Votre adresse email n'a pas encore été confirmée. Vérifiez votre boîte de réception.")
-      } else if (msg.includes('captcha')) {
-        // Ne pas masquer un échec CAPTCHA en « mot de passe incorrect »
-        setError('La vérification anti-robot a échoué. Rechargez la page et réessayez.')
-      } else {
-        setError('Email ou mot de passe incorrect.')
-      }
+      setError(translateAuthError(err, 'Connexion impossible pour le moment. Réessayez dans un instant.'))
     } finally {
       setLoading(false)
     }

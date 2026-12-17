@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useState, useEffect, useRef, useId } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
@@ -11,9 +12,11 @@ import { useToast } from '../../components/ui/Toast'
 import { Breadcrumb } from '../../components/ui/Breadcrumb'
 import { inputClasses } from '../../components/ui/Input'
 import { cn } from '../../lib/utils'
+import { FORM_QUERY, refreshCourses } from '../../lib/queries'
+import { LoadError } from '../../components/ui/LoadError'
 
 function extractVideoId(url) {
-  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/)
+  const m = url.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/)
   return m?.[1] ?? null
 }
 
@@ -85,7 +88,8 @@ export default function LessonEditor() {
   const [saved, setSaved]   = useState(false)
 
   // Chargement leçon existante
-  const { data: lessonData, isLoading } = useQuery({
+  const { data: lessonData, isError, refetch, isFetching } = useQuery({
+    ...FORM_QUERY,
     queryKey: ['editor-lesson', lessonId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -130,18 +134,18 @@ export default function LessonEditor() {
       if (isNew) {
         const { error } = await supabase.from('lessons').insert({
           course_id: courseId,
-          title,
+          title: title.trim(),
           content,
           order_index: order,
         })
         if (error) throw error
       } else {
-        const { error } = await supabase.from('lessons').update({ title, content, order_index: order }).eq('id', lessonId)
+        const { error } = await supabase.from('lessons').update({ title: title.trim(), content, order_index: order }).eq('id', lessonId)
         if (error) throw error
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['editor-lessons', courseId] })
+      refreshCourses(queryClient)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
       toast.success(isNew ? 'Leçon créée.' : 'Leçon enregistrée.')
@@ -152,14 +156,27 @@ export default function LessonEditor() {
 
   function insertVideo() {
     const id = extractVideoId(ytInput)
-    if (!id) return
+    if (!id) {
+      toast.error('Lien YouTube non reconnu. Collez l’adresse complète de la vidéo.')
+      return
+    }
     const embed = `\n<div class="video-embed">\n  <iframe src="https://www.youtube-nocookie.com/embed/${id}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>\n</div>\n`
     insertWrap(taRef, setContent, embed)
     setYtInput('')
     setShowYt(false)
   }
 
-  if (!isNew && isLoading) {
+  const orderValid = Number.isInteger(order) && order > 0
+
+  // Sans le texte de la leçon, un éditeur vide écraserait l'existant.
+  if (!isNew && !lessonData && isError) {
+    return (
+      <div className="max-w-3xl">
+        <LoadError what="cette leçon" onRetry={refetch} retrying={isFetching} />
+      </div>
+    )
+  }
+  if (!isNew && !lessonData) {
     return (
       <div className="max-w-3xl space-y-4">
         <Skeleton className="h-4 w-28" />
@@ -179,12 +196,10 @@ export default function LessonEditor() {
         ]}
       />
 
-      <h1 className="type-h1 mb-6 text-foreground">
-        {isNew ? 'Nouvelle leçon' : 'Modifier la leçon'}
-      </h1>
+      <PageHeader title={isNew ? 'Nouvelle leçon' : 'Modifier la leçon'} scene="document" />
 
       {/* Métadonnées */}
-      <div className="mb-8 grid gap-5 border-y border-border py-6 sm:grid-cols-3">
+      <div className="panel mb-8 grid gap-5 p-4 sm:grid-cols-3 sm:p-6">
         <div className="sm:col-span-2">
           <label htmlFor={titleId} className="mb-1.5 block text-sm font-medium text-foreground">
             Titre de la leçon *
@@ -208,13 +223,15 @@ export default function LessonEditor() {
             value={order}
             onChange={(e) => setOrder(Number(e.target.value))}
             min={1}
+            step={1}
+            aria-invalid={!orderValid}
             className={cn(inputClasses, 'tabular-nums')}
           />
         </div>
       </div>
 
       {/* Éditeur de contenu */}
-      <div className="mb-6 overflow-hidden rounded-lg border border-border">
+      <div className="panel mb-6 overflow-hidden">
         {/* Tabs + toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
           {/* Tabs */}
@@ -334,7 +351,7 @@ export default function LessonEditor() {
             rows={20}
             spellCheck={false}
             aria-label="Contenu de la leçon en HTML"
-            className="w-full resize-none bg-card px-5 py-4 font-mono text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+            className="w-full resize-none bg-card px-5 py-4 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
           />
         ) : (
           <div
@@ -348,7 +365,7 @@ export default function LessonEditor() {
       <div className="flex flex-wrap items-center gap-3">
         <Button
           onClick={() => saveLesson.mutate()}
-          disabled={!title.trim()}
+          disabled={!title.trim() || !orderValid}
           loading={saveLesson.isPending}
         >
           {!saveLesson.isPending && <Save className="h-4 w-4" aria-hidden="true" />}

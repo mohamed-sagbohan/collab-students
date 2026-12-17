@@ -1,27 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
 import { Award, Check, Lock } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { supabase } from '../lib/supabase'
+import { badgesQuery, userBadgesQuery } from '../lib/badges'
 import { Skeleton } from './Skeleton'
+import { IconTile } from './ui/IconTile'
 import { cn } from '../lib/utils'
 
 function BadgeRow({ badge, earned, earnedAt, courseCount }) {
   return (
     <li className="flex gap-3 py-3.5">
-      <span
-        className={cn(
-          'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border',
-          earned
-            ? 'border-primary/20 bg-primary/10 text-primary'
-            : 'border-border bg-muted text-muted-foreground'
-        )}
-      >
-        {earned ? (
-          <Award className="h-4.5 w-4.5" aria-hidden="true" />
-        ) : (
+      {earned ? (
+        <IconTile icon={Award} tone="gold" size="sm" className="mt-0.5" />
+      ) : (
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
           <Lock className="h-4 w-4" aria-hidden="true" />
-        )}
-      </span>
+        </span>
+      )}
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
@@ -61,30 +55,8 @@ function BadgeRow({ badge, earned, earnedAt, courseCount }) {
 export default function BadgeGrid() {
   const { user } = useAuth()
 
-  const { data: allBadges = [], isLoading: loadingBadges } = useQuery({
-    queryKey: ['badges-all'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('badges')
-        .select('*')
-        .order('created_at')
-      if (error) throw error
-      return data
-    },
-  })
-
-  const { data: earned = [], isLoading: loadingEarned } = useQuery({
-    queryKey: ['user-badges', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_badges')
-        .select('badge_id, awarded_at, course_id')
-        .eq('user_id', user.id)
-      if (error) throw error
-      return data
-    },
-    enabled: !!user,
-  })
+  const { data: allBadges = [], isLoading: loadingBadges } = useQuery(badgesQuery())
+  const { data: earned = [], isLoading: loadingEarned } = useQuery(userBadgesQuery(user?.id))
 
   const isLoading = loadingBadges || loadingEarned
 

@@ -27,7 +27,7 @@ export default function CallOverlay() {
 
   // Le diagnostic technique ([diag] ICE=... local=... distant=...) est
   // concaténé au message convivial sur une seconde ligne — on les sépare
-  // pour les afficher différemment (le diagnostic en police monospace).
+  // pour les afficher différemment (le diagnostic en petit).
   const [errorMessage, diagLine] = (call.error ?? '').split('\n')
 
   const localVideoRef = useRef(null)
@@ -234,7 +234,7 @@ export default function CallOverlay() {
           </p>
           {errorMessage && <p className="mx-auto max-w-xs text-sm text-muted-foreground">{errorMessage}</p>}
           {diagLine && (
-            <p className="mx-auto mt-3 max-w-sm break-words text-xs text-muted-foreground select-text font-mono">
+            <p className="mx-auto mt-3 max-w-sm break-words text-xs text-muted-foreground select-text">
               {diagLine}
             </p>
           )}

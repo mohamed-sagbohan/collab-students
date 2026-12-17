@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { ThemeToggle } from './ThemeToggle'
 import SearchBar from './SearchBar'
+import { ROLE_LABEL } from '../lib/roles'
 
 /**
  * Corps du menu profil (nom/rôle, recherche mobile, thème, déconnexion).
@@ -35,7 +36,7 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
     <>
       <div className="border-b border-border px-4 py-3">
         <p className="text-sm font-medium text-foreground">{profile?.name}</p>
-        <p className="mt-0.5 text-xs capitalize text-muted-foreground">{profile?.role}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{ROLE_LABEL[profile?.role]}</p>
       </div>
 
       {searchInMenu && (

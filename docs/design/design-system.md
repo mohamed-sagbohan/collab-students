@@ -1,25 +1,49 @@
 # Design system — LearnIT
 
-**Étape 2 · fondations**
-**Date :** 9 décembre 2026
-**Statut :** implémenté, en attente de validation avant les écrans (étape 3).
+**Direction artistique :** « Le bureau en 3D » (17 décembre 2026), qui remplace « Papier & Encre ».
+Les sections 9 à 12 sont l'historique de la version précédente ; en cas de doute, les sections 1 à 8 font foi.
 
 ---
 
 ## 1. Intention
 
-Une plateforme de formation gratuite doit inspirer la confiance par sa **sobriété**, pas par ses effets.
-Le système repose sur trois matières : du **papier**, de l'**encre**, et **un seul accent brique**.
-La hiérarchie vient de la typographie et de l'espace, jamais de la couleur, de l'ombre ou du mouvement.
+On apprend ici à se servir d'un bureau : l'ordinateur, le dossier, le clavier, l'enveloppe. La plateforme
+montre donc ces objets, en volume, et tout ce qui se touche a un relief.
+
+- **Un objet par espace**, toujours en haut à droite de la page : il dit où l'on est avant le titre.
+- **Un relief qui a un sens** : une carte est posée, un bouton est une touche qui s'enfonce, un champ est creux.
+- **Un seul accent**, orangé, réservé à l'action principale et à l'état actif.
 
 Ce que le système interdit :
 
-- dégradés, halos, néons, verre dépoli, quadrillage décoratif ;
-- ombres lourdes, cartes qui se soulèvent, confettis, effets de scroll purement décoratifs (voir § 5, « Récit au défilement ») ;
+- néons, verre dépoli, confettis, animation en boucle ;
+- objet 3D ajouté sans rapport avec la page ; plus d'un objet animé par en-tête ;
 - emojis utilisés comme icônes ;
-- plus d'une famille typographique, plus de six tailles ;
-- information portée par la couleur seule ;
+- plus d'une famille typographique ;
+- information portée par la couleur ou par un objet seul ;
 - cibles tactiles inférieures à 44 × 44 px.
+
+### Les objets
+
+Modélisés dans `src/three/objects.js`, sans fichier 3D externe. Après toute modification : `npm run render:3d`
+(ou `npm run render:3d -- desk keys` pour quelques objets), qui refait `public/3d/<objet>-<thème>.webp`.
+
+| Composant | Usage |
+|---|---|
+| `Scene3D` | en-têtes et accueil : image fixe, remplacée par la 3D en direct sur les machines à l'aise (≥ 1024 px, souris, 4 cœurs, mouvement accepté, pas d'économie de données) |
+| `StaticObject` | cartes et listes : image fixe, aucun moteur chargé |
+| `courseScene(titre)` | objet d'un cours, le même au catalogue, sur sa page et à l'éditeur |
+
+| Espace | Objet | Espace | Objet |
+|---|---|---|---|
+| Accueil | `desk` | Vue d'ensemble admin | `console` |
+| Tableaux de bord | `dashboard` | Utilisateurs | `people` |
+| Catalogue, cours admin | `folder` | Statistiques | `chart` |
+| Leçon | `keys` | Suivi en direct | `live` |
+| Résultats | `trophy` | Éditeur | `pencil`, `document` |
+| Guide | `steps` | Messagerie | `messages` |
+| Connexion | `padlock` | Appels | `phone` |
+| Inscription | `card` | Confidentialité | `shield` |
 
 ---
 
@@ -27,49 +51,42 @@ Ce que le système interdit :
 
 | Rôle | Token | Clair | Sombre | Usage |
 |---|---|---|---|---|
-| Papier | `--background` | `#F3EFE7` | `#14120F` | Fond de page |
-| Surface | `--card` | `#FFFFFF` | `#1C1A16` | Cartes, panneaux, dialogues |
-| Encre | `--foreground` | `#1C1A17` | `#F2EEE7` | Texte principal |
-| Encre secondaire | `--muted-foreground` | `#5B564D` | `#B4ADA4` | Texte courant, légendes |
-| Filet | `--border` | `#E2DDD4` | `#2E2A24` | Séparations et contours |
-| Accent | `--primary` | `#8A3B12` | `#E39A72` | Action principale, état actif |
-| Survol accent | `--primary-hover` | `#6E2E0D` | `#EEA983` | Survol de l'action |
+| Studio | `--background` | `#E9EFF6` | `#0F1722` | Fond de page, éclairé en haut à gauche (`--studio`) |
+| Surface | `--card` | `#FFFFFF` | `#182332` | Cartes, panneaux, dialogues |
+| Tranche | `--edge` | `#BCCADB` | `#0A111A` | Épaisseur sous les surfaces |
+| Encre | `--foreground` | `#14202E` | `#EAF1F8` | Texte principal |
+| Encre secondaire | `--muted-foreground` | `#46556A` | `#A9B8C9` | Texte courant, légendes |
+| Filet | `--border` | `#CDD8E5` | `#2C3C50` | Séparations et contours |
+| Accent | `--primary` | `#B03A12` | `#F0946A` | Action principale, état actif |
+| Survol accent | `--primary-hover` | `#97300D` | `#F5A883` | Survol de l'action |
+| Tranche accent | `--primary-edge` | `#74240A` | `#B35F39` | Épaisseur des boutons |
 | Succès | `--success` | `#14603C` | `#4CC38A` | Réussite |
 | Avertissement | `--warning` | `#7A4B00` | `#E0A93F` | À revoir |
 | Erreur | `--destructive` | `#9B1C1C` | `#F08A84` | Échec |
 | Information | `--info` | `#1E3A5F` | `#8AB4F8` | Information neutre |
 
-### Contrastes vérifiés (clair)
+### Contrastes calculés
 
-| Couple | Ratio | Niveau |
+| Couple | Clair | Sombre |
 |---|---|---|
-| Encre sur papier | 15,14:1 | AAA |
-| Encre secondaire sur papier | 6,35:1 | AA (AAA en grand texte) |
-| Accent sur papier | 6,74:1 | AA / AAA grand texte |
-| Blanc sur accent | 7,73:1 | AAA |
-| Accent sur surface | 7,73:1 | AAA |
-| Succès sur surface | 7,59:1 | AAA |
-| Avertissement sur surface | 7,41:1 | AAA |
-| Erreur sur surface | 8,15:1 | AAA |
+| Encre sur fond | 14,2:1 | 15,8:1 |
+| Encre secondaire sur fond | 6,5:1 | 8,9:1 |
+| Accent sur fond | 5,2:1 | 7,9:1 |
+| Texte sur accent | 6,1:1 | 7,2:1 |
+| Succès / avertissement / erreur sur surface | 7,6 / 7,4 / 8,2:1 | — |
 
-### Contrastes vérifiés (sombre)
+**Touches colorées** (`IconTile`, tons `coral`, `sky`, `gold`, `green`, `navy`) : la palette des objets, pour
+distinguer les chiffres clés. Elles sont décoratives ; le libellé de la carte porte toujours le sens.
 
-| Couple | Ratio |
-|---|---|
-| Encre sur fond | 16,17:1 |
-| Encre secondaire sur fond | 8,42:1 |
-| Accent sur fond | 8,13:1 |
-| Encre sur accent | 8,13:1 |
-
-**Règle :** l'accent ne sert qu'à l'action principale et à l'état actif. Les états sémantiques
-(succès, avertissement, erreur) ont leurs propres tokens et sont toujours doublés d'un libellé ou d'une icône.
+**Règle :** les états sémantiques (succès, avertissement, erreur) ont leurs propres tokens et sont toujours
+doublés d'un libellé ou d'une icône.
 
 ---
 
 ## 3. Typographie
 
-Une seule famille : **Instrument Sans** (chargée via Google Fonts, graisses 400 / 500 / 600 / 700).
-Le monospace est réservé au code et aux identifiants.
+Une seule famille : **Bricolage Grotesque** (variable, licence OFL), hébergée dans `src/assets/fonts`.
+Aucune seconde police : textes à taper, touches, codes et identifiants l'utilisent aussi. Chiffres qui défilent : `tabular-nums`.
 
 | Rôle | Classe | Taille | Graisse | Interligne |
 |---|---|---|---|---|
@@ -111,14 +128,16 @@ Les titres sont en 600, jamais en 800 : l'écart avec le corps reste lisible san
 | Rayon des cartes et panneaux | 8 px |
 | Rayon des petits badges | 6 px (`rounded-md`) |
 | Rayon maximal | 12 px (dialogues, grands panneaux) |
-| Ombre des cartes | `0 1px 2px rgb(28 26 23 / 0,05)` |
-| Ombre au survol | `0 2px 4px rgb(28 26 23 / 0,08)` |
-| Transition | 120–200 ms, uniquement sur couleur, bordure ou largeur |
+| Relief des cartes et panneaux | tranche de 3 px + ombre portée douce (`--surface-shadow`) |
+| Carte cliquable au survol | se soulève de 4 px (`lift`) ; une carte non cliquable ne bouge pas |
+| Bouton | touche de clavier : tranche de 4 px, s'enfonce de 3 px à l'appui (`key`) |
+| Champ | ombre intérieure : il est creux |
+| Panneau dans une carte | à plat : jamais d'ombre sur une ombre |
+| Transition | 110–300 ms |
 | Apparition de page | 4 px + fondu, 240 ms, une seule fois au montage (`.enter-fade`) |
 | Animation en boucle | aucune |
 | `prefers-reduced-motion` | respecté globalement |
 
-Une carte ne se déplace pas au survol. Un bouton ne change pas de taille au clic.
 Seul le changement de route utilise `.enter-fade`, pour accompagner la navigation.
 Aucune animation ne tourne en boucle.
 
@@ -126,7 +145,7 @@ Aucune animation ne tourne en boucle.
 
 Décision du 17 décembre 2026 : l'accueil et le guide utilisent GSAP pour **raconter**, pas pour
 décorer. Cette règle remplace l'ancienne interdiction de tout effet au scroll. L'espace connecté
-reste sans récit au défilement.
+reste sans récit au défilement ; il a seulement des « moments » (voir plus bas).
 
 - Chaque scène montre ce que dit le texte voisin (ranger un fichier, corriger une réponse…).
 - Le texte porte l'information ; la scène est `aria-hidden` et son balisage décrit l'état final.
@@ -143,6 +162,22 @@ reste sans récit au défilement.
 | La méthode en quatre scènes | `src/components/landing/MethodStory.jsx`, `methodScenes.jsx` |
 | Ordinateur qui s'allume | `src/components/landing/PowerOn.jsx` |
 | Progression de lecture | `src/pages/Guide.jsx` |
+
+### Moments de réussite (espace connecté)
+
+Une animation courte (moins de 2 s, une seule fois) accompagne une action réussie, jamais une
+simple consultation. Ni confettis, ni son, ni blocage : les boutons restent utilisables tout de suite.
+
+| Moment | Ce qui bouge | Fichier |
+|---|---|---|
+| Leçon validée | coche tracée, barre du cours qui avance d'un cran | `LessonReader.jsx` |
+| Quiz corrigé | score qui monte, barre qui se remplit | `ExerciseRunner.jsx` |
+| Bilan de frappe | étoiles gagnées une à une, record | `TypingExercise.jsx` |
+| Badge débloqué | carte en haut de l'écran, jusqu'à fermeture ou changement de page | `BadgeUnlock.jsx` |
+
+- Passer par `useMoment` (`src/lib/moments.js`). Le balisage décrit l'état final ; GSAP est
+  préchargé en tâche de fond et, s'il manque, l'état final s'affiche sans attendre.
+- `prefers-reduced-motion` : état final direct, GSAP n'est pas téléchargé.
 
 ---
 
@@ -163,11 +198,16 @@ reste sans récit au défilement.
 | Bouton | `src/components/ui/Button.jsx` | primaire, secondaire, contour, fantôme, destructif, chargement, désactivé, icône, 3 tailles |
 | Champ | `src/components/ui/Input.jsx` | normal, focus, erreur (`aria-invalid`), désactivé |
 | Formulaire | `src/components/ui/FormField.jsx` | label associé, aide, erreur `role="alert"`, requis |
-| Carte | `src/components/ui/Card.jsx` | statique, interactive (bordure seulement) |
+| Carte | `src/components/ui/Card.jsx` | statique, interactive (`lift`) |
+| Raccourci | `src/components/ui/ActionCard.jsx` | objet de la page visée, titre, phrase, « En direct » |
+| Carte de cours | `src/components/ui/CourseCard.jsx` | catalogue, éditeur, tableau de bord formateur |
+| Touche d'icône | `src/components/ui/IconTile.jsx` | 5 tons, 2 tailles |
+| Panneau | classes `panel` et `panel-list` | tableaux, formulaires ; listes à filets |
+| Résultat d'exercice | `src/components/staff/ResultRow.jsx` | suivi en direct, activité récente |
 | Dialogue | `src/components/ui/Dialog.jsx` | focus piégé, Échap, clic extérieur, focus restauré |
 | Statut | `src/components/ui/StatusBadge.jsx` | succès, avertissement, information, erreur, neutre |
 | État vide | `src/components/ui/EmptyState.jsx` | icône, titre, description, action |
-| Statistique | `src/components/ui/StatCard.jsx` | valeur, chargement (tiret), lien |
+| Statistique | `src/components/ui/StatCard.jsx` | valeur, unité, ton, complément, chargement (tiret), lien |
 | Progression | `src/components/ui/ProgressBar.jsx` | 5 variantes, 3 tailles, `role="progressbar"` |
 | Squelette | `src/components/Skeleton.jsx` | statique, sans pulsation |
 | Navigation | `src/components/ui/NavItem.jsx` | onglet, pastille de sidebar, barre mobile, `aria-current` |
@@ -175,15 +215,17 @@ reste sans récit au défilement.
 
 ### Espaces connectés — shell
 
-- **Apprenant** : en-tête statique (fond papier, filet bas, sans flou ni transparence) ;
+- **Apprenant** : en-tête statique (filet bas, sans flou ni transparence) ;
   navigation principale `Tableau de bord · Cours · Résultats` ; recherche à partir de `sm` ;
   barre mobile pleine largeur collée au bord bas (pas de dock flottant).
-- **Admin / formateur** : sidebar pleine hauteur sur fond surface, filet droit ; élément actif
-  signalé par un fond très clair et un liseré d'accent ; top bar mobile de 64 px.
+- **Admin / formateur** : barre latérale bleu nuit dans les deux thèmes (`sidebar`), menus groupés ; la page
+  active porte un repère d'accent au bord et une icône d'accent. Icônes, logo et avatar partagent le même axe
+  vertical. Compte (thème, mot de passe, déconnexion) dans un menu en bas. Complète à partir de `lg`, réductible en icônes (choix mémorisé) ;
+  icônes seules sur tablette ; tiroir sur téléphone, avec une top bar de 64 px.
 - Les menus déroulants (notifications, profil, recherche) sont opaques, à filet, ombre basse,
   et n'utilisent jamais `backdrop-filter`.
-- Les statistiques sont neutres : l'icône est en gris, la valeur en encre. La couleur ne porte
-  l'information que pour un état (terminé, erreur, appel manqué).
+- Même ordre sur les trois tableaux de bord : en-tête avec objet, (reprise pour l'apprenant), chiffres clés
+  (`StatCard`), raccourcis (`ActionCard`), puis activité.
 - Les badges utilisent lucide (`Award`, `Lock`) et un libellé d'état (« Obtenu le… », « À débloquer »),
   jamais un emoji.
 
@@ -208,7 +250,7 @@ reste sans récit au défilement.
 - `src/index.css` : nouveaux tokens clair/sombre, échelle typographique, grille, focus,
   neutralisation des anciens dégradés/halos/animations (`btn-glossy`, `bg-aurora`, `bg-grid`,
   `text-gradient`, `progress-sheen`, `stagger`, `nudge-bob`).
-- `index.html` : Instrument Sans remplace Sora + Inter ; `theme-color` passe au papier.
+- `index.html` : Bricolage Grotesque remplace Sora + Inter ; `theme-color` passe au papier.
 - `src/contexts/ThemeContext.jsx` : **clair par défaut**, sombre en option ; `theme-color`
   suit le thème actif ; les anciennes valeurs `system` sont ramenées au clair.
 - `src/components/ThemeToggle.jsx` : une seule cible de 44 px, libellé explicite.
@@ -230,7 +272,7 @@ Planche locale : `http://127.0.0.1:5199/design-system` (route incluse uniquement
 
 | Mesure | Résultat |
 |---|---|
-| Familles de police | **1** (+ monospace pour le code) |
+| Familles de police | **1** |
 | Tailles distinctes | **6** : 14, 16, 18, 24, 36, 60 px |
 | Graisses | **3** : 400, 500, 600 |
 | Dégradés | **0** |

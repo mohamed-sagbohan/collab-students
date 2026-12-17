@@ -1,8 +1,9 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
 import { BookOpen, ArrowRight, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
+import { CourseCard } from '../../components/ui/CourseCard'
 import { supabase } from '../../lib/supabase'
 import { cn } from '../../lib/utils'
 import { Skeleton } from '../../components/Skeleton'
@@ -85,19 +86,18 @@ export default function CourseList() {
 
   return (
     <div>
-      <header className="border-b border-border pb-8">
-        <p className="eyebrow">Catalogue</p>
-        <h1 className="type-h1 mt-2">Les cours</h1>
-        <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
-          Les cours sont classés dans l’ordre conseillé : le premier ne suppose aucune
-          connaissance, les suivants s’appuient sur ce qui précède.
-        </p>
+      <PageHeader
+        scene="folder"
+        eyebrow="Catalogue"
+        title="Les cours"
+        description="Les cours sont classés dans l’ordre conseillé : le premier ne suppose aucune connaissance, les suivants s’appuient sur ce qui précède."
+      >
         {!isLoading && !error && totals.courses > 0 && (
           <p className="mt-3 text-sm text-muted-foreground">
             {totals.courses} cours · {totals.lessons} leçons
           </p>
         )}
-      </header>
+      </PageHeader>
 
       {/* Filtres + tri (100 % côté client) */}
       {!isLoading && !error && courses?.length > 0 && (
@@ -141,9 +141,9 @@ export default function CourseList() {
       )}
 
       {isLoading && (
-        <div className="mt-8 space-y-0 border-t border-border" aria-hidden="true">
+        <div className="mt-8 grid gap-5 lg:grid-cols-2" aria-hidden="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="border-b border-border py-6">
+            <div key={i} className="panel p-5 sm:p-6">
               <Skeleton className="h-3 w-24" />
               <Skeleton className="mt-3 h-5 w-2/5" />
               <Skeleton className="mt-2 h-4 w-4/5" />
@@ -195,25 +195,21 @@ export default function CourseList() {
       )}
 
       {!isLoading && !error && visibleCourses.length > 0 && (
-        <ul className="mt-8 border-t border-border">
-          {visibleCourses.map((course, index) => {
+        <ul className="mt-8 grid gap-5 lg:grid-cols-2">
+          {visibleCourses.map((course) => {
             const count = course.lessons?.[0]?.count ?? 0
             const done = doneByCourse[course.id] ?? 0
             const finished = count > 0 && done >= count
             const pct = count > 0 ? Math.round((done / count) * 100) : 0
 
             return (
-              <li key={course.id} className="border-b border-border">
-                <Link
+              <li key={course.id}>
+                <CourseCard
                   to={`/cours/${course.id}`}
-                  className="group -mx-3 grid gap-3 rounded-lg px-3 py-6 transition-colors hover:bg-muted/40 sm:grid-cols-[2.5rem_1fr_auto] sm:items-start sm:gap-6"
-                >
-                  <span className="hidden pt-0.5 text-sm tabular-nums text-muted-foreground sm:block">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-
-                  <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                  title={course.title}
+                  description={course.description}
+                  meta={
+                    <>
                       <span>
                         {count} leçon{count !== 1 ? 's' : ''}
                       </span>
@@ -227,46 +223,34 @@ export default function CourseList() {
                         {finished && <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />}
                         {finished ? 'Terminé' : done > 0 ? 'En cours' : 'Nouveau'}
                       </span>
+                    </>
+                  }
+                  footer={
+                    <span className="mt-4 flex items-center gap-2 text-sm font-medium text-foreground transition-colors group-hover:text-primary">
+                      {finished ? 'Revoir' : done > 0 ? 'Continuer' : 'Commencer'}
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                      <span className="sr-only">— {course.title}</span>
                     </span>
-
-                    <span className="type-h3 mt-2 block transition-colors group-hover:text-primary">
-                      {course.title}
-                    </span>
-
-                    {course.description && (
-                      <span className="mt-1 block max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                        {course.description}
-                      </span>
-                    )}
-
-                    {done > 0 && !finished && (
-                      <span className="mt-4 block max-w-2xl">
-                        <span className="flex items-baseline justify-between gap-4 text-sm text-muted-foreground">
-                          <span>
-                            {done} sur {count} terminée{done > 1 ? 's' : ''}
-                          </span>
-                          <span className="tabular-nums">{pct} %</span>
+                  }
+                >
+                  {done > 0 && !finished && (
+                    <span className="mt-4 block">
+                      <span className="flex items-baseline justify-between gap-4 text-sm text-muted-foreground">
+                        <span>
+                          {done} sur {count} terminée{done > 1 ? 's' : ''}
                         </span>
-                        <ProgressBar
-                          className="mt-1.5"
-                          value={done}
-                          max={count}
-                          size="sm"
-                          label={`Progression du cours ${course.title}`}
-                        />
+                        <span className="tabular-nums">{pct} %</span>
                       </span>
-                    )}
-                  </span>
-
-                  <span className="flex items-center gap-2 text-sm font-medium text-foreground transition-colors group-hover:text-primary sm:self-center sm:justify-end">
-                    {finished ? 'Revoir' : done > 0 ? 'Continuer' : 'Commencer'}
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                    <span className="sr-only">— {course.title}</span>
-                  </span>
-                </Link>
+                      <ProgressBar
+                        className="mt-1.5"
+                        value={done}
+                        max={count}
+                        size="sm"
+                        label={`Progression du cours ${course.title}`}
+                      />
+                    </span>
+                  )}
+                </CourseCard>
               </li>
             )
           })}

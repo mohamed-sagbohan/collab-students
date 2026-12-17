@@ -1,40 +1,39 @@
 import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
+import { IconTile } from './IconTile'
 
 /**
- * Carte de statistique réutilisée sur les tableaux de bord.
- * Devient un lien si `to` est fourni. Aucun halo, aucune animation :
- * la valeur est affichée immédiatement, même en reduced-motion.
- * L'icône reste neutre — la couleur ne doit pas porter l'information.
+ * Carte de chiffre clé, commune à tous les espaces. Devient un lien si `to`
+ * est fourni : seules les cartes cliquables se soulèvent. `tone` colore la
+ * touche de l'icône pour se repérer ; le sens reste porté par le libellé.
+ * `children` : complément sous le libellé (barre de progression…).
  */
-export function StatCard({ icon: Icon, label, value, to, loading, trailing, className }) {
-  const shown = loading ? '—' : value
-
+export function StatCard({ icon, label, value, unit, tone, to, loading, trailing, className, children }) {
   const content = (
     <div
       className={cn(
-        'h-full rounded-lg border border-border bg-card p-5 transition-colors',
-        to && 'group-hover:border-primary/40',
+        'flex h-full flex-col rounded-lg border border-border bg-card p-4 sm:p-5',
+        to && 'lift group-hover:border-primary/40',
         className
       )}
     >
-      <div className="mb-4 flex items-center justify-between">
-        <span className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-muted">
-          <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-        </span>
+      <div className="mb-4 flex items-start justify-between">
+        <IconTile icon={icon} tone={tone} />
         {trailing}
       </div>
-      <p className="type-h2 tabular-nums text-foreground">{shown}</p>
+      <p className="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
+        {loading ? '—' : value}
+        {unit && !loading && <span className="ml-1.5 text-sm font-normal tracking-normal text-muted-foreground">{unit}</span>}
+      </p>
       <p className="mt-1 text-sm text-muted-foreground">{label}</p>
+      {children && <div className="mt-auto pt-3">{children}</div>}
     </div>
   )
 
-  if (to) {
-    return (
-      <Link to={to} className="group block h-full">
-        {content}
-      </Link>
-    )
-  }
-  return content
+  if (!to) return content
+  return (
+    <Link to={to} className="group block h-full">
+      {content}
+    </Link>
+  )
 }

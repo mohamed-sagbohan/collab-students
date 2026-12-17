@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import {
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
+import { courseScene } from '../../lib/courseScene'
 import { Skeleton } from '../../components/Skeleton'
 import { Button, buttonVariants } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
@@ -184,15 +186,7 @@ export default function CourseDetail() {
       </Link>
 
       {/* ── En-tête du cours ──────────────────────────────────── */}
-      <header className="mt-2 border-b border-border pb-8">
-        <p className="eyebrow">Cours</p>
-        <h1 className="type-h1 mt-2">{course?.title}</h1>
-        {course?.description && (
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            {course.description}
-          </p>
-        )}
-
+      <PageHeader scene={courseScene(course?.title)} eyebrow="Cours" title={course?.title} description={course?.description} className="mt-2">
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-2">
             <BookOpen className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +229,7 @@ export default function CourseDetail() {
             )}
           </div>
         )}
-      </header>
+      </PageHeader>
 
       {/* ── Progression ───────────────────────────────────────── */}
       {user && totalLessons > 0 && (
@@ -270,9 +264,9 @@ export default function CourseDetail() {
             Ressources
           </h2>
 
-          <ul className="mt-4 border-t border-border">
+          <ul className="panel-list mt-4 empty:hidden">
             {course?.fiche_content && (
-              <li className="flex flex-col gap-4 border-b border-border py-5 sm:flex-row sm:items-center">
+              <li className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
                   <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                 </span>
@@ -332,7 +326,7 @@ export default function CourseDetail() {
 
       {/* ── Programme ─────────────────────────────────────────── */}
       <section aria-labelledby="programme" className="mt-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4">
           <h2 id="programme" className="type-h2">
             Programme
           </h2>
@@ -349,7 +343,7 @@ export default function CourseDetail() {
             className="mt-6"
           />
         ) : (
-          <ol className="divide-y divide-border border-b border-border">
+          <ol className="panel-list">
             {course?.lessons?.map((lesson, index) => {
               const done = progressMap[lesson.id]?.completed ?? false
               // Cours séquentiel (apprenant) : seule la première leçon non

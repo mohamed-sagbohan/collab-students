@@ -6,6 +6,7 @@ import { ThemeToggle } from './ThemeToggle'
 import SearchBar from './SearchBar'
 import NotificationBell from './NotificationBell'
 import ProfileMenu from './ProfileMenu'
+import { ROLE_LABEL } from '../lib/roles'
 import ChangePasswordDialog from './ChangePasswordDialog'
 import { NavItem } from './ui/NavItem'
 import { Avatar } from './ui/Avatar'
@@ -80,7 +81,7 @@ export default function Navbar() {
                   {profile?.name}
                 </span>
                 <span className="mt-1 block text-xs capitalize leading-none text-muted-foreground">
-                  {profile?.role}
+                  {ROLE_LABEL[profile?.role]}
                 </span>
               </span>
               <ChevronDown

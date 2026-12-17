@@ -15,7 +15,7 @@ function useDebounce(value, delay) {
 export default function SearchBar() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(false)
   const debouncedQuery = useDebounce(query, 280)
   const containerRef = useRef(null)
@@ -31,35 +31,37 @@ export default function SearchBar() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // Recherche
+  // Recherche. Une réponse arrivée après une nouvelle saisie est ignorée.
   useEffect(() => {
-    if (!debouncedQuery.trim()) { setResults(null); return }
+    const term = debouncedQuery.trim()
+    setFailed(false)
+    if (!term) { setResults(null); return }
 
-    setLoading(true)
-    const term = `%${debouncedQuery.trim()}%`
+    let stale = false
+    const like = `%${term.replace(/\*/g, '').replace(/[\\%_]/g, '\\$&')}%`
+    // Entre guillemets : une virgule ou une parenthèse casserait la requête.
+    const quoted = `"${like.replace(/[\\"]/g, '\\$&')}"`
 
     Promise.all([
       supabase
         .from('courses')
         .select('id, title, description')
-        .or(`title.ilike.${term},description.ilike.${term}`)
+        .or(`title.ilike.${quoted},description.ilike.${quoted}`)
         .eq('published', true)
         .limit(4),
       supabase
         .from('lessons')
         .select('id, title, course_id, courses:course_id(title)')
-        .ilike('title', term)
+        .ilike('title', like)
         .limit(5),
-    ]).then(([{ data: courses }, { data: lessons }]) => {
-      setResults({ courses: courses ?? [], lessons: lessons ?? [] })
-      setLoading(false)
+    ]).then(([courses, lessons]) => {
+      if (courses.error || lessons.error) throw courses.error ?? lessons.error
+      if (!stale) setResults({ term, courses: courses.data, lessons: lessons.data })
     }).catch((err) => {
-      // Réseau coupé : on sort du chargement avec un résultat vide plutôt
-      // que de laisser le spinner tourner indéfiniment.
       console.warn('Recherche :', err?.message ?? err)
-      setResults({ courses: [], lessons: [] })
-      setLoading(false)
+      if (!stale) setFailed(true)
     })
+    return () => { stale = true }
   }, [debouncedQuery])
 
   const go = useCallback((path) => {
@@ -69,6 +71,7 @@ export default function SearchBar() {
     navigate(path)
   }, [navigate])
 
+  const loading = !failed && results?.term !== query.trim()
   const hasResults = results && (results.courses.length > 0 || results.lessons.length > 0)
   const showDropdown = open && query.trim().length > 0
 
@@ -83,6 +86,7 @@ export default function SearchBar() {
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
           onFocus={() => setOpen(true)}
+          aria-label="Rechercher un cours ou une leçon"
           placeholder="Rechercher un cours, une leçon…"
           className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-primary focus:outline-none"
         />
@@ -105,14 +109,20 @@ export default function SearchBar() {
             <div className="px-4 py-3 text-sm text-muted-foreground">Recherche…</div>
           )}
 
-          {!loading && !hasResults && (
+          {failed && (
+            <div className="px-4 py-5 text-center text-sm text-foreground">
+              Recherche impossible. Vérifiez votre connexion.
+            </div>
+          )}
+
+          {!loading && !failed && !hasResults && (
             <div className="px-4 py-5 text-center">
               <p className="text-sm font-medium text-foreground">Aucun résultat</p>
               <p className="mt-0.5 text-sm text-muted-foreground">Essayez un autre mot-clé.</p>
             </div>
           )}
 
-          {!loading && hasResults && (
+          {!loading && !failed && hasResults && (
             <>
               {results.courses.length > 0 && (
                 <div>

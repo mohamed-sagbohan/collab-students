@@ -73,6 +73,7 @@ export function CallProvider({ children }) {
     pc: null,
     channel: null,        // handle acquireChannel du canal de signalisation call-sig-<id>
     localStream: null,
+    attempt: 0,           // change à chaque fin d'appel : périme les étapes encore en attente
     iceServers: null,     // STUN + relais TURN, récupérés au début de chaque appel
     pendingIce: [],
     ringTimeout: null,
@@ -91,6 +92,7 @@ export function CallProvider({ children }) {
   const attemptIceRestartRef = useRef(null)
 
   const resetSession = useCallback(() => {
+    session.attempt += 1
     clearTimeout(session.ringTimeout)
     clearInterval(session.offerRetry)
     clearInterval(session.durationTimer)
@@ -367,10 +369,16 @@ export function CallProvider({ children }) {
   const startCall = useCallback(async ({ conversationId, callType, peerName }) => {
     if (callRef.current.status !== 'idle') return
     setCall({ ...initialState, status: 'outgoing', conversationId, callType, peerName, isCaller: true })
+    const attempt = session.attempt
     try {
       // En parallèle : le relais TURN n'est nécessaire qu'à la création
       // de la connexion pair-à-pair (proceedAsCaller), largement après.
       const [stream, iceServers] = await Promise.all([getLocalMedia(callType), getIceServers()])
+      if (session.attempt !== attempt) {
+        // Annulé pendant la demande de micro : ni micro ouvert, ni sonnerie.
+        stopStream(stream)
+        return
+      }
       session.localStream = stream
       session.iceServers = iceServers
       setLocalStream(stream)
@@ -381,15 +389,20 @@ export function CallProvider({ children }) {
         .select()
         .single()
       if (error) throw error
+      if (session.attempt !== attempt) {
+        await supabase.from('calls').update({ status: 'missed' }).eq('id', row.id).eq('status', 'ringing')
+        return
+      }
 
       setCall((c) => ({ ...c, callId: row.id }))
       joinSignaling(conversationId, row.id, { isCaller: true })
 
       session.ringTimeout = setTimeout(async () => {
         await supabase.from('calls').update({ status: 'missed' }).eq('id', row.id).eq('status', 'ringing')
-        endWithStatus(null, 'Personne n’a répondu.')
+        endWithStatus('ended', 'Personne n’a répondu.')
       }, RING_TIMEOUT_MS)
     } catch (err) {
+      if (session.attempt !== attempt) return
       endWithStatus('failed', mediaErrorMessage(err))
     }
   }, [user?.id, profile?.name, session, joinSignaling, endWithStatus])
@@ -397,6 +410,7 @@ export function CallProvider({ children }) {
   const acceptCall = useCallback(async () => {
     const incoming = callRef.current
     setCall((c) => ({ ...c, status: 'connecting' }))
+    const attempt = session.attempt
     let accepted = false
     try {
       const { data, error } = await supabase
@@ -415,6 +429,10 @@ export function CallProvider({ children }) {
       accepted = true
 
       const [stream, iceServers] = await Promise.all([getLocalMedia(incoming.callType), getIceServers()])
+      if (session.attempt !== attempt) {
+        stopStream(stream) // raccroché pendant la demande de micro
+        return
+      }
       session.localStream = stream
       session.iceServers = iceServers
       setLocalStream(stream)

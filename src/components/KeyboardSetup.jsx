@@ -165,7 +165,7 @@ export function KeyboardPicker({ onSelect }) {
 /* ── Fiche de raccourcis (au-dessus des exercices) ───────── */
 function KeyBadge({ children }) {
   return (
-    <kbd className="inline-flex min-w-[2rem] items-center justify-center rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-foreground">
+    <kbd className="inline-flex min-w-[2rem] items-center justify-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
       {children}
     </kbd>
   )

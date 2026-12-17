@@ -243,7 +243,7 @@ function ChatWidgetInner() {
         onClick={() => (open ? closeChat() : openChat())}
         aria-label={open ? 'Fermer la discussion' : 'Ouvrir la discussion avec le support'}
         aria-expanded={open}
-        className="fixed bottom-20 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-card transition-colors hover:bg-primary-hover lg:bottom-6 lg:right-6"
+        className="floating-button fixed bottom-20 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-card transition-colors hover:bg-primary-hover lg:bottom-6 lg:right-6"
       >
         {open ? <X className="h-6 w-6" aria-hidden="true" /> : <MessageCircle className="h-6 w-6" aria-hidden="true" />}
         {!open && unread > 0 && (

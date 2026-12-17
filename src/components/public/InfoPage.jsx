@@ -1,3 +1,4 @@
+import Scene3D from '../three/Scene3D'
 import { SkipLink } from './SkipLink'
 import { PublicHeader } from './PublicHeader'
 import { PublicFooter } from './PublicFooter'
@@ -6,14 +7,15 @@ import { PublicFooter } from './PublicFooter'
  * Gabarit des pages publiques de contenu (à propos, contact, pages légales).
  * Une seule colonne de lecture, un en-tête simple, le même pied de page.
  */
-export function InfoPage({ title, intro, updated, children }) {
+export function InfoPage({ title, intro, updated, scene = 'document', children }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SkipLink />
       <PublicHeader />
       <main id="contenu">
         <header className="border-b border-border">
-          <div className="container-page py-12 sm:py-16">
+          <div className="container-page flex items-center justify-between gap-8 py-10 sm:py-12">
+            <div className="min-w-0">
             <p className="eyebrow">LearnIT</p>
             <h1 className="type-h1 mt-2 max-w-3xl">{title}</h1>
             {intro && (
@@ -21,6 +23,8 @@ export function InfoPage({ title, intro, updated, children }) {
                 {intro}
               </p>
             )}
+            </div>
+            <Scene3D name={scene} eager className="hidden w-52 shrink-0 sm:block lg:w-72" />
           </div>
         </header>
         <div className="container-page py-12 sm:py-16">

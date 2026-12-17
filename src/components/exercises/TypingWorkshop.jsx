@@ -129,7 +129,7 @@ export default function TypingWorkshop({ courseId }) {
 
   return (
     <section ref={sectionRef} id="atelier" aria-labelledby="atelier-titre" className="mt-10 scroll-mt-24">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
         <h2 id="atelier-titre" className="type-h2">Atelier de frappe</h2>
         <p className="text-sm text-muted-foreground">
           {doneCount} niveau{doneCount > 1 ? 'x' : ''} sur {levels.length} terminé{doneCount > 1 ? 's' : ''}

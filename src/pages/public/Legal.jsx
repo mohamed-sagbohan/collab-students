@@ -4,6 +4,7 @@ import { InfoPage, ArticleSection } from '../../components/public/InfoPage'
 export default function Legal() {
   return (
     <InfoPage
+      scene="document"
       title="Mentions légales"
       intro="Informations relatives à l’édition, à l’hébergement et à l’utilisation du site LearnIT."
       updated="9 décembre 2026"
@@ -27,8 +28,7 @@ export default function Legal() {
       <ArticleSection title="Hébergement">
         <p>
           Le site est hébergé par Vercel Inc. (vercel.com). La base de données, l’authentification
-          et le stockage des fichiers sont assurés par Supabase Inc. (supabase.com). Les polices
-          d’écriture sont chargées depuis Google Fonts.
+          et le stockage des fichiers sont assurés par Supabase Inc. (supabase.com).
         </p>
       </ArticleSection>
 

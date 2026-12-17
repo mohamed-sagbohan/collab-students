@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'LearnIT',
         short_name: 'LearnIT',
         description: 'Plateforme d\'initiation à l\'informatique',
-        theme_color: '#f3efe7',
-        background_color: '#f3efe7',
+        theme_color: '#e9eff6',
+        background_color: '#e9eff6',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -34,7 +34,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Captures du guide : lourdes et lazy-loadées — pas de pré-téléchargement.
-        globIgnores: ['**/guide/**'],
+        // Moteur 3D : chargé à la demande, jamais sur mobile.
+        globIgnores: ['**/guide/**', '**/stage-*.js'],
         // Pas de runtimeCaching sur les API Supabase : les réponses REST et
         // les fichiers privés (chat, audio) ne doivent jamais rester dans le
         // Cache Storage après une déconnexion sur un appareil partagé.

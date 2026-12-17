@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Check, Plus, RefreshCw, Search } from 'lucide-react'
+import { ArrowRight, Plus, RefreshCw, Search } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { buttonVariants } from '../components/ui/Button'
 import { SkipLink } from '../components/public/SkipLink'
@@ -13,16 +13,10 @@ import CourseSpotlight from '../components/public/CourseSpotlight'
 import InterfaceTour from '../components/landing/InterfaceTour'
 import MethodStory from '../components/landing/MethodStory'
 import PowerOn from '../components/landing/PowerOn'
-import { drawStroke, gsap, MEDIA, SplitText, useGSAP, useScrollRefresh } from '../lib/gsap'
+import SkillShelf from '../components/landing/SkillShelf'
+import Scene3D from '../components/three/Scene3D'
+import { gsap, MEDIA, SplitText, useGSAP, useScrollRefresh } from '../lib/gsap'
 import { cn } from '../lib/utils'
-
-const OUTCOMES = [
-  'Allumer, éteindre et retrouver ses fichiers',
-  'Écrire une lettre ou un CV dans Word',
-  'Tenir un budget simple dans Excel',
-  'Envoyer un email avec une pièce jointe',
-  'Reconnaître un site ou un message frauduleux',
-]
 
 const METHOD = [
   {
@@ -137,8 +131,6 @@ export default function Landing() {
           .timeline({ defaults: { ease: 'power3.out' } })
           .from(split.words, { yPercent: 120, duration: 0.7, stagger: 0.07, onComplete: () => split.revert() }, 0)
           .from('[data-hero-item]', { opacity: 0, y: 12, duration: 0.5, stagger: 0.08 }, 0.35)
-          .from('[data-outcome]', { opacity: 0, duration: 0.4, stagger: 0.12 }, 0.5)
-          .add(drawStroke('[data-outcome] svg path', { duration: 0.35, stagger: 0.12 }), 0.65)
         return () => split.revert()
       })
     },
@@ -199,7 +191,7 @@ export default function Landing() {
       <main id="contenu" ref={mainRef}>
         {/* ── HERO ─────────────────────────────────────────────── */}
         <section ref={heroRef} className="border-b border-border">
-          <div className="container-page grid gap-12 py-14 sm:py-20 lg:grid-cols-[1fr_21rem] lg:gap-20 lg:py-24">
+          <div className="container-page grid gap-12 py-14 sm:py-20 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-6 lg:py-12">
             <div>
               <p className="eyebrow">
                 Formation gratuite · Initiation à l’informatique
@@ -231,24 +223,7 @@ export default function Landing() {
               </p>
             </div>
 
-            <aside aria-labelledby="hero-resultats" className="border-t border-border pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-              <h2 id="hero-resultats" className="eyebrow">
-                À la fin, vous saurez
-              </h2>
-              <ul className="mt-4 divide-y divide-border border-y border-border">
-                {OUTCOMES.map((outcome) => (
-                  <li key={outcome} data-outcome className="flex items-start gap-3 py-3">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="text-sm leading-relaxed text-foreground">{outcome}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 text-sm text-muted-foreground">
-                {countsReady
-                  ? `${courseCount} cours · ${lessonCount} leçons, du premier clic à la bureautique.`
-                  : 'Programme en cours de chargement.'}
-              </p>
-            </aside>
+            <Scene3D name="desk" wide eager scrollSpin={1.1} className="-mx-4 lg:-mr-16 lg:ml-0" />
           </div>
         </section>
 
@@ -270,6 +245,15 @@ export default function Landing() {
             ))}
           </Reveal>
         </section>
+
+        {/* ── SAVOIR-FAIRE ─────────────────────────────────────── */}
+        <SkillShelf
+          footnote={
+            countsReady
+              ? `${courseCount} cours et ${lessonCount} leçons, du premier clic à la bureautique.`
+              : 'Programme en cours de chargement.'
+          }
+        />
 
         {/* ── APERÇU RÉEL DE L'INTERFACE ───────────────────────── */}
         <InterfaceTour />

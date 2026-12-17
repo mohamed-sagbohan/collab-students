@@ -31,7 +31,7 @@ export default function PowerOn({ className }) {
         ))}
       </text>
       {/* Écran éteint, visible seulement au début de l'animation. */}
-      <rect data-off x="11" y="11" width="298" height="188" rx="10" fill="#14120f" opacity="0" />
+      <rect data-off x="11" y="11" width="298" height="188" rx="10" fill="#14202e" opacity="0" />
       <g fill="none" className="stroke-foreground" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path data-line d="M21 11h278a10 10 0 0 1 10 10v168a10 10 0 0 1-10 10H21a10 10 0 0 1-10-10V21a10 10 0 0 1 10-10z" />
         <path data-line d="M136 199l-6 38" />

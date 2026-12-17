@@ -4,6 +4,7 @@ import { InfoPage, ArticleSection } from '../../components/public/InfoPage'
 export default function Privacy() {
   return (
     <InfoPage
+      scene="shield"
       title="Politique de confidentialité"
       intro="Ce document décrit les données collectées par LearnIT, leur utilisation et les moyens dont vous disposez pour les consulter ou les supprimer."
       updated="9 décembre 2026"
@@ -76,8 +77,8 @@ export default function Privacy() {
             un espace partagé. Les messages privés restent limités à leurs participants.
           </li>
           <li>
-            Les prestataires techniques : Supabase (base de données, authentification, stockage),
-            Vercel (hébergement) et Google Fonts (affichage des polices).
+            Les prestataires techniques : Supabase (base de données, authentification, stockage)
+            et Vercel (hébergement).
           </li>
         </ul>
       </ArticleSection>

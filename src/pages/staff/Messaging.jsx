@@ -87,9 +87,15 @@ export default function Messaging() {
     return students.filter((s) => (s.name ?? '').toLowerCase().includes(q))
   }, [students, studentSearch])
 
+  // Fil ouvert, gardé même s'il quitte la liste (archivé, autre recherche) :
+  // sans cela il se fermait, et sur téléphone il n'y avait plus de retour.
+  const [opened, setOpened] = useState(null)
   const active =
     conversations.find((c) => c.id === activeId) ??
-    (draft && draft.id === activeId ? draft : null)
+    [opened, draft].find((c) => c && c.id === activeId) ??
+    null
+  // Boîte vraiment vide ; une recherche ou un onglet vide garde ses commandes.
+  const inboxEmpty = !debounced && tab === 'active' && activeCount === 0 && archivedCount === 0 && !draft
 
   // Le fil fraîchement créé apparaît en tête de liste tant que la liste
   // serveur ne le connaît pas (elle masque les conversations sans message).
@@ -104,6 +110,7 @@ export default function Messaging() {
     const next = !conv.archived
     try {
       await setArchived.mutateAsync({ conversationId: conv.id, archived: next })
+      setOpened({ ...conv, archived: next })
       toast.success(next ? 'Conversation archivée.' : 'Conversation réactivée.')
     } catch {
       /* toast d'erreur déjà géré par le hook */
@@ -140,15 +147,16 @@ export default function Messaging() {
     [user, queryClient]
   )
 
-  function openConversation(convId) {
-    setActiveId(convId)
-    markStaffRead(convId)
+  function openConversation(conv) {
+    setActiveId(conv.id)
+    setOpened(conv)
+    markStaffRead(conv.id)
   }
 
   async function startWith(student) {
     try {
       const convId = await startConversation.mutateAsync(student.id)
-      setDraft({
+      const fresh = {
         id: convId,
         student_id: student.id,
         student_name: student.name,
@@ -157,11 +165,12 @@ export default function Messaging() {
         unread_count: 0,
         archived: false,
         online: student.online ?? false,
-      })
+      }
+      setDraft(fresh)
       setNewMsgOpen(false)
       setStudentSearch('')
       selectTab('active')
-      openConversation(convId)
+      openConversation(conversations.find((c) => c.id === convId) ?? fresh)
     } catch {
       toast.error("Impossible d'ouvrir ce fil. Réessayez.")
     }
@@ -183,6 +192,7 @@ export default function Messaging() {
         eyebrow="Messagerie"
         eyebrowIcon={MessageCircle}
         title="Questions des apprenants"
+        scene="messages"
         description="Répondez en direct — chaque apprenant a un fil de discussion unique, partagé par toute l'équipe."
         actions={
           <Button variant="secondary" onClick={() => setNewMsgOpen(true)}>
@@ -200,7 +210,7 @@ export default function Messaging() {
         />
       )}
 
-      {!isError && !isLoading && conversations.length === 0 && !draft && (
+      {!isError && !isLoading && inboxEmpty && (
         <EmptyState
           icon={MessageCircle}
           title="Aucune conversation pour l'instant"
@@ -214,8 +224,8 @@ export default function Messaging() {
         />
       )}
 
-      {!isError && (isLoading || conversations.length > 0 || draft) && (
-        <div className="flex h-[min(44rem,calc(100dvh-13rem))] min-h-[24rem] overflow-hidden border-y border-border">
+      {!isError && (isLoading || !inboxEmpty) && (
+        <div className="flex h-[min(44rem,calc(100dvh-13rem))] min-h-[24rem] panel overflow-hidden">
 
           {/* ── Liste des conversations ── */}
           <div
@@ -306,7 +316,7 @@ export default function Messaging() {
                     <button
                       key={conv.id}
                       type="button"
-                      onClick={() => openConversation(conv.id)}
+                      onClick={() => openConversation(conv)}
                       aria-current={isActive ? 'true' : undefined}
                       className={cn(
                         'flex min-h-16 w-full items-center gap-3 border-l-2 px-3.5 py-3 text-left transition-colors',
@@ -427,7 +437,7 @@ export default function Messaging() {
                     onClick={() => startCall({ conversationId: active.id, callType: 'audio', peerName: active.student_name })}
                     disabled={activeCall.status !== 'idle' || !active.online}
                     aria-label={`Appel audio avec ${active.student_name}`}
-                    title={active.online ? 'Appel audio' : 'Apprenante hors ligne'}
+                    title={active.online ? 'Appel audio' : 'Apprenant hors ligne'}
                     className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
                   >
                     <Phone className="w-4 h-4" aria-hidden="true" />
@@ -437,7 +447,7 @@ export default function Messaging() {
                     onClick={() => startCall({ conversationId: active.id, callType: 'video', peerName: active.student_name })}
                     disabled={activeCall.status !== 'idle' || !active.online}
                     aria-label={`Appel vidéo avec ${active.student_name}`}
-                    title={active.online ? 'Appel vidéo' : 'Apprenante hors ligne'}
+                    title={active.online ? 'Appel vidéo' : 'Apprenant hors ligne'}
                     className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
                   >
                     <Video className="w-4 h-4" aria-hidden="true" />

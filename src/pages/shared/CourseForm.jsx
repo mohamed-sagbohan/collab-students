@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useState, useEffect, useId } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -11,6 +12,8 @@ import { useToast } from '../../components/ui/Toast'
 import { Breadcrumb } from '../../components/ui/Breadcrumb'
 import { inputClasses } from '../../components/ui/Input'
 import { cn } from '../../lib/utils'
+import { FORM_QUERY, refreshCourses } from '../../lib/queries'
+import { LoadError } from '../../components/ui/LoadError'
 
 export default function CourseForm() {
   const { courseId } = useParams()
@@ -37,7 +40,8 @@ export default function CourseForm() {
   const [saved, setSaved]       = useState(false)
 
   // Chargement du cours existant
-  const { data: course } = useQuery({
+  const { data: course, isError: courseError, refetch, isFetching } = useQuery({
+    ...FORM_QUERY,
     queryKey: ['editor-course', courseId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -92,7 +96,7 @@ export default function CourseForm() {
         const { data, error } = await supabase
           .from('courses')
           .insert({
-            title,
+            title: title.trim(),
             description: desc,
             level: level || null,
             duration_min: parsedDurationMin,
@@ -108,7 +112,7 @@ export default function CourseForm() {
       const { error } = await supabase
         .from('courses')
         .update({
-          title,
+          title: title.trim(),
           description: desc,
           level: level || null,
           duration_min: parsedDurationMin,
@@ -120,7 +124,7 @@ export default function CourseForm() {
       return courseId
     },
     onSuccess: (newId) => {
-      queryClient.invalidateQueries({ queryKey: ['editor-courses', user?.id] })
+      refreshCourses(queryClient)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
       toast.success(isNew ? 'Cours créé.' : 'Cours enregistré.')
@@ -136,28 +140,32 @@ export default function CourseForm() {
       if (error) throw error
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['editor-lessons', courseId] })
+      refreshCourses(queryClient)
       toast.success('Leçon supprimée.')
     },
     onError: () => toast.error('Impossible de supprimer la leçon. Réessayez.'),
   })
 
-  // Réordonner deux leçons (échange leur order_index)
+  // Réordonner : on renumérote la liste entière (1, 2, 3…). Un simple échange
+  // resterait sans effet entre deux leçons qui portent le même numéro.
   const reorderLessons = useMutation({
-    mutationFn: async ({ a, b }) => {
-      const { error: e1 } = await supabase.from('lessons').update({ order_index: b.order_index }).eq('id', a.id)
-      if (e1) throw e1
-      const { error: e2 } = await supabase.from('lessons').update({ order_index: a.order_index }).eq('id', b.id)
-      if (e2) throw e2
+    mutationFn: async (ordered) => {
+      for (const [i, lesson] of ordered.entries()) {
+        if (lesson.order_index === i + 1) continue
+        const { error } = await supabase.from('lessons').update({ order_index: i + 1 }).eq('id', lesson.id)
+        if (error) throw error
+      }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['editor-lessons', courseId] }),
+    onSettled: () => refreshCourses(queryClient),
     onError: () => toast.error("Impossible de réordonner les leçons. Réessayez."),
   })
 
   function moveLesson(index, direction) {
     const target = index + direction
     if (target < 0 || target >= lessons.length) return
-    reorderLessons.mutate({ a: lessons[index], b: lessons[target] })
+    const ordered = [...lessons]
+    ;[ordered[index], ordered[target]] = [ordered[target], ordered[index]]
+    reorderLessons.mutate(ordered)
   }
 
   const switchClass = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg'
@@ -166,6 +174,17 @@ export default function CourseForm() {
       'relative h-[22px] w-10 rounded-full border transition-colors',
       on ? 'border-foreground bg-foreground' : 'border-border bg-muted'
     )
+
+  // Sans les données du cours, un formulaire vide écraserait l'existant.
+  if (!isNew && !course) {
+    return (
+      <div className="max-w-2xl">
+        {courseError
+          ? <LoadError what="ce cours" onRetry={refetch} retrying={isFetching} />
+          : <Skeleton className="h-96" />}
+      </div>
+    )
+  }
 
   return (
     <div className="max-w-2xl">
@@ -176,12 +195,10 @@ export default function CourseForm() {
         ]}
       />
 
-      <h1 className="type-h1 mb-6 text-foreground">
-        {isNew ? 'Nouveau cours' : 'Modifier le cours'}
-      </h1>
+      <PageHeader title={isNew ? 'Nouveau cours' : 'Modifier le cours'} scene="folder" />
 
       {/* Formulaire cours */}
-      <div className="mb-10 space-y-5 border-y border-border py-6">
+      <div className="panel mb-10 space-y-5 p-4 sm:p-6">
         <div>
           <label htmlFor={titleId} className="mb-1.5 block text-sm font-medium text-foreground">
             Titre du cours *
@@ -328,7 +345,7 @@ export default function CourseForm() {
       {/* Section leçons (uniquement si le cours existe déjà) */}
       {!isNew && (
         <section aria-labelledby="lecons">
-          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4">
             <h2 id="lecons" className="type-h3">
               Leçons {lessons.length > 0 && <span className="text-muted-foreground">({lessons.length})</span>}
             </h2>
@@ -351,14 +368,14 @@ export default function CourseForm() {
               <p className="text-sm text-muted-foreground">Aucune leçon. Commencez par en ajouter une.</p>
             </div>
           ) : (
-            <ul className="divide-y divide-border border-b border-border">
+            <ul className="panel-list">
               {lessons.map((lesson, i) => (
                 <li key={lesson.id} className="flex items-center gap-3 py-3">
                   <div className="-my-1 flex shrink-0 flex-col">
                     <button
                       type="button"
                       onClick={() => moveLesson(i, -1)}
-                      disabled={i === 0}
+                      disabled={i === 0 || reorderLessons.isPending}
                       title="Monter"
                       aria-label={`Monter la leçon ${lesson.title}`}
                       className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
@@ -368,7 +385,7 @@ export default function CourseForm() {
                     <button
                       type="button"
                       onClick={() => moveLesson(i, 1)}
-                      disabled={i === lessons.length - 1}
+                      disabled={i === lessons.length - 1 || reorderLessons.isPending}
                       title="Descendre"
                       aria-label={`Descendre la leçon ${lesson.title}`}
                       className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"

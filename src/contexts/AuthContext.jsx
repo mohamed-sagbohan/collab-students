@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 
 const AuthContext = createContext(null)
@@ -7,13 +8,23 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [profileError, setProfileError] = useState(false)
+  const queryClient = useQueryClient()
+  const userIdRef = useRef(null)
 
   const fetchProfile = async (userId) => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single()
+    const read = () => supabase.from('profiles').select('*').eq('id', userId).single()
+    let { data, error } = await read()
+    if (error) ({ data, error } = await read())
+    if (userIdRef.current !== userId) return // compte changé entre-temps
+    if (error) {
+      // Une coupure réseau ne doit pas faire perdre son rôle à quelqu'un qui
+      // travaille : on garde le profil déjà connu.
+      console.warn('Profil :', error.message)
+      setProfileError(true)
+      return
+    }
+    setProfileError(false)
     setProfile(data)
   }
 
@@ -22,13 +33,23 @@ export function AuthProvider({ children }) {
 
     const applySession = (session) => {
       if (cancelled) return
-      setUser(session?.user ?? null)
-      if (!session?.user) {
+      const next = session?.user ?? null
+      // Autre compte sur le même appareil : rien du précédent ne doit rester.
+      if (userIdRef.current && userIdRef.current !== next?.id) {
+        queryClient.clear()
         setProfile(null)
+      }
+      userIdRef.current = next?.id ?? null
+      // Même compte (jeton renouvelé, retour sur l'onglet) : on garde l'objet,
+      // sinon tous les canaux temps réel se réabonnent pour rien.
+      setUser((prev) => (prev && prev.id === next?.id && prev.updated_at === next?.updated_at ? prev : next))
+      if (!next) {
+        setProfile(null)
+        setProfileError(false)
         setLoading(false)
         return
       }
-      fetchProfile(session.user.id).finally(() => {
+      fetchProfile(next.id).finally(() => {
         if (!cancelled) setLoading(false)
       })
     }
@@ -50,7 +71,7 @@ export function AuthProvider({ children }) {
       cancelled = true
       subscription.unsubscribe()
     }
-  }, [])
+  }, [queryClient])
 
   // captchaToken (optionnel) : jeton Turnstile exigé par Supabase quand la
   // protection CAPTCHA est activée dans le dashboard — voir components/Turnstile.jsx.
@@ -66,7 +87,9 @@ export function AuthProvider({ children }) {
   }
 
   const logout = async () => {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+    // Serveur injoignable : on ferme au moins la session de cet appareil.
+    if (error) await supabase.auth.signOut({ scope: 'local' })
     setProfile(null)
   }
 
@@ -103,7 +126,7 @@ export function AuthProvider({ children }) {
   const refetchProfile = () => user && fetchProfile(user.id)
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, login, logout, register, sendPasswordReset, updatePassword, refetchProfile }}>
+    <AuthContext.Provider value={{ user, profile, profileError, loading, login, logout, register, sendPasswordReset, updatePassword, refetchProfile }}>
       {children}
     </AuthContext.Provider>
   )

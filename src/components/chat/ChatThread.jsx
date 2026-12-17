@@ -631,7 +631,7 @@ function Composer({
         <div className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-muted px-3.5 py-2">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
           <p className="flex-1 text-sm text-foreground" aria-live="polite">
-            Enregistrement… <span className="font-mono font-medium tabular-nums">{fmtDuration(recorder.seconds)}</span>
+            Enregistrement… <span className="font-medium tabular-nums">{fmtDuration(recorder.seconds)}</span>
             <span className="text-muted-foreground"> / 2:00</span>
           </p>
           <button

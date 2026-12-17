@@ -82,7 +82,7 @@ function CallHistoryWidgetInner() {
         aria-label={open ? 'Fermer l’historique des appels' : 'Voir l’historique des appels'}
         aria-expanded={open}
         hidden={chatOpen}
-        className="fixed bottom-40 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-card transition-colors hover:bg-muted lg:bottom-24 lg:right-6"
+        className="floating-button fixed bottom-40 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-card transition-colors hover:bg-muted lg:bottom-24 lg:right-6"
       >
         {open ? <X className="w-5 h-5" aria-hidden="true" /> : <Phone className="w-5 h-5" aria-hidden="true" />}
         {!open && missedCount > 0 && (

@@ -1,21 +1,26 @@
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, CheckCircle, ArrowRight, Flame, Play, AlertCircle, RefreshCw } from 'lucide-react'
+import { CheckCircle, ArrowRight, Flame, Keyboard, TrendingUp, AlertCircle, RefreshCw } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
-import { Skeleton } from '../../components/Skeleton'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { StatCard } from '../../components/ui/StatCard'
+import { ActionCard } from '../../components/ui/ActionCard'
+import StaticObject from '../../components/three/StaticObject'
+import { courseScene } from '../../lib/courseScene'
 import { buttonVariants } from '../../components/ui/Button'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { BarChart } from '../../components/ui/BarChart'
 import BadgeGrid from '../../components/BadgeGrid'
 import OnboardingModal from '../../components/OnboardingModal'
 import { cn } from '../../lib/utils'
+import { localDay, startOfDay } from '../../lib/dates'
 
 function calcStreak(results) {
   if (!results?.length) return 0
-  const days = [...new Set(results.map((r) => r.created_at.slice(0, 10)))].sort((a, b) => b.localeCompare(a))
-  const today = new Date().toISOString().slice(0, 10)
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+  const days = [...new Set(results.map((r) => localDay(r.created_at)))].sort((a, b) => b.localeCompare(a))
+  const today = localDay(startOfDay())
+  const yesterday = localDay(startOfDay(1))
   if (days[0] !== today && days[0] !== yesterday) return 0
   let streak = 1
   for (let i = 1; i < days.length; i++) {
@@ -43,6 +48,8 @@ export default function StudentDashboard() {
         supabase.from('lessons').select('id', { count: 'exact', head: true }),
         supabase.from('progress').select('id, completed').eq('user_id', user.id),
       ])
+      // Sans quoi une coupure réseau afficherait « 0 leçon terminée ».
+      if (lessonsRes.error || progressRes.error) throw lessonsRes.error ?? progressRes.error
       return {
         totalLessons: lessonsRes.count ?? 0,
         completed: progressRes.data?.filter((p) => p.completed).length ?? 0,
@@ -131,7 +138,7 @@ export default function StudentDashboard() {
   const streak = calcStreak(activityData)
   const total = stats?.totalLessons ?? 0
   const completed = stats?.completed ?? 0
-  const pct = total ? Math.round((completed / total) * 100) : 0
+  const pct = total ? Math.min(100, Math.round((completed / total) * 100)) : 0
 
   const wpmValues = (wpmHistory ?? []).map((s) => s.wpm)
   const wpmLast = wpmValues.length ? wpmValues[wpmValues.length - 1] : 0
@@ -145,32 +152,18 @@ export default function StudentDashboard() {
       <OnboardingModal />
 
       {/* ── En-tête ───────────────────────────────────────────── */}
-      <header className="border-b border-border pb-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="eyebrow">Tableau de bord</p>
-            <h1 className="type-h1 mt-3">
-              {greeting}{firstName ? `, ${firstName}` : ''}.
-            </h1>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">
-              Reprenez votre parcours, consultez votre progression et choisissez la prochaine leçon.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {streak > 0 && (
-              <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground">
-                <Flame className="h-4 w-4 text-primary" aria-hidden="true" />
-                {streak} jour{streak > 1 ? 's' : ''} d’affilée
-              </span>
-            )}
-            <Link to="/cours" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-              Voir le catalogue
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        scene="dashboard"
+        eyebrow="Tableau de bord"
+        title={`${greeting}${firstName ? `, ${firstName}` : ''}.`}
+        description="Reprenez votre parcours, consultez votre progression et choisissez la prochaine leçon."
+        actions={
+          <Link to="/cours" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            Voir le catalogue
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        }
+      />
 
       {isError && (
         <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
@@ -196,12 +189,13 @@ export default function StudentDashboard() {
                 ? `/cours/${resume.courseId}/lecons/${resume.nextLesson.id}`
                 : '/cours'
             }
-            className="group block rounded-lg border border-primary/25 bg-primary/[0.04] p-5 transition-colors hover:border-primary/45 hover:bg-primary/[0.07] sm:p-7"
+            className="group lift block rounded-lg border border-primary/35 bg-card p-5 hover:border-primary/60 sm:p-7"
           >
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Play className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <StaticObject
+                name={courseScene(resume.courseTitle)}
+                className="-my-3 hidden w-32 transition-transform duration-300 motion-safe:group-hover:-translate-y-1 sm:block"
+              />
 
               <div className="min-w-0 flex-1">
                 <p id="reprise" className="text-sm text-muted-foreground">
@@ -220,7 +214,7 @@ export default function StudentDashboard() {
                 )}
               </div>
 
-              <span className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors group-hover:bg-primary-hover sm:self-center">
+              <span className="inline-flex min-h-11 key key-primary shrink-0 items-center gap-2 self-start rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground group-hover:bg-primary-hover sm:self-center">
                 {resume.nextLesson ? 'Continuer' : 'Voir les cours'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
@@ -229,55 +223,21 @@ export default function StudentDashboard() {
         </section>
       )}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+      {/* ── Chiffres clés ─────────────────────────────────────── */}
+      <section aria-labelledby="chiffres" className="mt-8">
+        <h2 id="chiffres" className="sr-only">Mes chiffres clés</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <StatCard icon={CheckCircle} tone="green" label="Leçons terminées" value={completed} unit={`sur ${total}`} loading={isLoading || isError} />
+          <StatCard icon={TrendingUp} tone="sky" label="Progression globale" value={`${pct} %`} loading={isLoading || isError}>
+            <ProgressBar value={completed} max={total || 1} size="sm" label="Progression globale du parcours" />
+          </StatCard>
+          <StatCard icon={Flame} tone="coral" label="D’affilée" value={streak} unit={streak > 1 ? 'jours' : 'jour'} />
+          <StatCard icon={Keyboard} tone="gold" label="Dernière vitesse de frappe" value={wpmLast || '—'} unit={wpmLast ? 'mots/min' : undefined} />
+        </div>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0 space-y-6">
-          {/* ── Progression ─────────────────────────────────────── */}
-          <section aria-labelledby="progression">
-            {isLoading ? (
-              <Skeleton className="h-44 w-full" />
-            ) : (
-              <div className="rounded-lg border border-border bg-card">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4">
-                  <h2 id="progression" className="type-h3">
-                    Progression
-                  </h2>
-                  <p className="text-sm tabular-nums text-muted-foreground">
-                    {completed} sur {total} leçon{total > 1 ? 's' : ''}
-                  </p>
-                </div>
-
-                <dl className="grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                  <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:block">
-                    <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Leçons au programme</span>
-                    </dt>
-                    <dd className="text-2xl font-semibold tabular-nums sm:mt-2">{total}</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:block">
-                    <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Terminées</span>
-                    </dt>
-                    <dd className="text-2xl font-semibold tabular-nums text-success sm:mt-2">{completed}</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:block">
-                    <dt className="text-sm text-muted-foreground">Progression</dt>
-                    <dd className="text-2xl font-semibold tabular-nums sm:mt-2">{pct}%</dd>
-                  </div>
-                </dl>
-
-                <div className="border-t border-border px-5 py-4">
-                  <ProgressBar
-                    value={completed}
-                    max={total || 1}
-                    label="Progression globale du parcours"
-                  />
-                </div>
-              </div>
-            )}
-          </section>
-
           {/* ── Première leçon ──────────────────────────────────── */}
           {!isLoading && !isError && completed === 0 && (
             <section aria-labelledby="premiere-lecon" className="rounded-lg border border-border bg-card p-6 sm:p-8">
@@ -343,6 +303,12 @@ export default function StudentDashboard() {
               </p>
             </section>
           )}
+
+          {/* ── Raccourcis ──────────────────────────────────────── */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ActionCard to="/cours" scene="folder" title="Les cours" description="Tout le catalogue, dans l’ordre conseillé." />
+            <ActionCard to="/resultats" scene="trophy" title="Mes résultats" description="Vos scores et vos records." />
+          </div>
         </div>
 
         {/* ── Rail : badges ─────────────────────────────────────── */}

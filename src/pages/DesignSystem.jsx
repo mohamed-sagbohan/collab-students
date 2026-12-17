@@ -17,12 +17,13 @@ import { StatusBadge } from '../components/ui/StatusBadge'
 import { ThemeToggle } from '../components/ThemeToggle'
 
 const PALETTE = [
-  { name: 'Papier', token: '--background', value: '#F3EFE7', use: 'Fond de page', dark: false },
+  { name: 'Studio', token: '--background', value: '#E9EFF6', use: 'Fond de page', dark: false },
   { name: 'Surface', token: '--card', value: '#FFFFFF', use: 'Cartes, panneaux', dark: false },
-  { name: 'Encre', token: '--foreground', value: '#1C1A17', use: 'Texte principal — 15,7:1', dark: true },
-  { name: 'Encre secondaire', token: '--muted-foreground', value: '#5B564D', use: 'Texte courant — 6,6:1', dark: true },
-  { name: 'Filet', token: '--border', value: '#E2DDD4', use: 'Séparations, contours', dark: false },
-  { name: 'Accent brique', token: '--primary', value: '#8A3B12', use: 'Action — 7,0:1 · blanc 7,7:1', dark: true },
+  { name: 'Tranche', token: '--edge', value: '#BCCADB', use: 'Relief sous les surfaces', dark: false },
+  { name: 'Encre', token: '--foreground', value: '#14202E', use: 'Texte principal — 14,2:1', dark: true },
+  { name: 'Encre secondaire', token: '--muted-foreground', value: '#46556A', use: 'Texte courant — 6,5:1', dark: true },
+  { name: 'Filet', token: '--border', value: '#CDD8E5', use: 'Séparations, contours', dark: false },
+  { name: 'Accent orangé', token: '--primary', value: '#B03A12', use: 'Action — 5,2:1 · blanc 6,1:1', dark: true },
   { name: 'Succès', token: '--success', value: '#14603C', use: 'Réussite — 7,6:1', dark: true },
   { name: 'Avertissement', token: '--warning', value: '#7A4B00', use: 'À revoir — 7,4:1', dark: true },
   { name: 'Erreur', token: '--destructive', value: '#9B1C1C', use: 'Échec — 8,2:1', dark: true },
@@ -75,7 +76,7 @@ export default function DesignSystem() {
             eyebrow="Étape 2 — fondations"
             eyebrowIcon={BookOpen}
             title="Design system LearnIT"
-            description="Papier, encre, un seul accent. Cette planche utilise les composants réels de l'application : ce que tu valides ici sera appliqué aux écrans à l'étape 3."
+            description="Le bureau en 3D : un objet par espace, des surfaces en relief, un seul accent. Cette planche utilise les composants réels de l'application."
             className="mb-0"
           />
           <ThemeToggle />
@@ -95,7 +96,7 @@ export default function DesignSystem() {
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-foreground">{c.name}</span>
-                  <span className="block type-caption font-mono">{c.value}</span>
+                  <span className="block type-caption">{c.value}</span>
                   <span className="block type-caption">{c.use}</span>
                 </span>
               </div>
@@ -105,7 +106,7 @@ export default function DesignSystem() {
 
         <Section
           title="Typographie"
-          description="Instrument Sans, une seule famille. Six tailles : 14, 16, 18, 24, 32 et 48–56 px. Trois graisses : 400, 500, 600."
+          description="Bricolage Grotesque, une seule famille. Six tailles : 14, 16, 18, 24, 32 et 48–56 px. Trois graisses : 400, 500, 600."
         >
           <div className="space-y-6">
             <div>
@@ -287,7 +288,7 @@ export default function DesignSystem() {
         </Section>
 
         <div className="border-t border-border mt-10 pt-6 type-small text-muted-foreground">
-          Planche locale, non incluse dans le build de production · <span className="font-mono">/design-system</span>
+          Planche locale, non incluse dans le build de production · <span>/design-system</span>
         </div>
       </main>
     </div>

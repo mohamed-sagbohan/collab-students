@@ -72,7 +72,7 @@ export default function VirtualKeyboard({ nextChar, layout = 'azerty' }) {
         {info ? (
           <>
             Touche suivante{' '}
-            <kbd className="mx-1 inline-flex min-w-7 items-center justify-center rounded-md border border-border bg-muted px-1.5 font-mono text-sm font-medium text-foreground">
+            <kbd className="mx-1 inline-flex min-w-7 items-center justify-center rounded-md border border-border bg-muted px-1.5 text-sm font-medium text-foreground">
               {info.keyName}
             </kbd>
             {info.hint}

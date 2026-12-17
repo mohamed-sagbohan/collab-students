@@ -12,15 +12,35 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   LEARNIT — DESIGN SYSTEM « PAPIER & ENCRE »
-   Une seule famille, un seul accent, un seul rayon, une seule ombre.
+   LEARNIT — DESIGN SYSTEM « LE BUREAU EN 3D »
+   Une seule famille, un seul accent, un seul rayon, une seule lumière.
    Les tokens sont la source de vérité ; les pages ne codent pas de
    couleur en dur. Mode clair par défaut, sombre en option.
    ═══════════════════════════════════════════════════════════════ */
 
+/* Une seule police, hébergée avec le site : aucun appel à un tiers, et elle
+   reste disponible hors connexion. Le second fichier (noms polonais, yoruba…)
+   n'est téléchargé que si la page en a besoin. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./assets/fonts/bricolage-grotesque-latin-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./assets/fonts/bricolage-grotesque-latin-ext-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @theme inline {
-  --font-sans: 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-display: 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Bricolage Grotesque', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Même police pour les titres, les touches, les codes et les textes à taper. */
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-sans);
 
   /* Rayons : 4 / 6 / 8 / 10 / 12 / 16 px. Les anciennes classes
      rounded-3xl des pages existantes retombent sur 12 px. */
@@ -38,6 +58,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-edge: var(--primary-edge);
+  --color-edge: var(--edge);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -61,31 +83,32 @@
 }
 
 /* ── MODE CLAIR (défaut) ────────────────────────────────────────
-   Contraste vérifié : encre 15,7:1 · texte secondaire 6,6:1 ·
-   accent 7,0:1 sur papier · blanc sur accent 7,7:1. */
+   Contraste vérifié sur le fond : encre 14,2:1 · texte secondaire 6,5:1 ·
+   accent 5,2:1 · blanc sur accent 6,1:1. */
 :root {
   --radius: 0.5rem;
 
-  /* Papier légèrement plus dense que la surface : la carte blanche se
-     détache sans ombre, simplement par contraste de valeur. */
-  --background: #f3efe7;
-  --foreground: #1c1a17;
+  /* Fond « studio » : un bleu clair très doux, sur lequel les objets 3D et
+     les surfaces blanches prennent la lumière. L'orangé ne sert qu'à agir. */
+  --background: #e9eff6;
+  --foreground: #14202e;
 
   --card: #ffffff;
-  --card-foreground: #1c1a17;
+  --card-foreground: #14202e;
 
-  --primary: #8a3b12;
-  --primary-hover: #6e2e0d;
+  --primary: #b03a12;
+  --primary-hover: #97300d;
+  --primary-edge: #74240a;
   --primary-foreground: #ffffff;
 
-  --secondary: #ece7df;
-  --secondary-foreground: #3d3831;
+  --secondary: #dde6f0;
+  --secondary-foreground: #2a3a4e;
 
-  --muted: #efeae2;
-  --muted-foreground: #5b564d;
+  --muted: #e3eaf3;
+  --muted-foreground: #46556a;
 
-  --accent: #ece7df;
-  --accent-foreground: #1c1a17;
+  --accent: #dde6f0;
+  --accent-foreground: #14202e;
 
   --destructive: #9b1c1c;
   --destructive-foreground: #ffffff;
@@ -96,54 +119,59 @@
   --info: #1e3a5f;
   --info-foreground: #ffffff;
 
-  --border: #e2ddd4;
-  --input: #d9d3c9;
-  --ring: #8a3b12;
+  --border: #cdd8e5;
+  --input: #8092a8;
+  --ring: #b03a12;
 
-  /* Une seule ombre, volontairement basse : la hiérarchie vient
-     de la typographie et de l'espace, pas de l'élévation. */
-  --surface-shadow: 0 1px 2px rgb(28 26 23 / 0.05);
-  --surface-shadow-hover: 0 2px 4px rgb(28 26 23 / 0.08);
+  /* Relief : une tranche nette sous chaque surface, puis une ombre portée
+     douce. Même lumière que les objets 3D : elle vient d'en haut à gauche. */
+  --edge: #bccadb;
+  --surface-shadow: 0 3px 0 var(--edge), 0 14px 24px -14px rgb(29 53 82 / 0.3);
+  --surface-shadow-hover: 0 6px 0 var(--edge), 0 24px 32px -16px rgb(29 53 82 / 0.38);
+  --studio: radial-gradient(90rem 60rem at 18% -12%, #f8fbfe 0%, transparent 62%);
 }
 
 /* ── MODE SOMBRE (option) ───────────────────────────────────────
    Mêmes rôles, valeurs inversées. L'accent s'éclaircit pour rester
    lisible sur l'encre : 8,1:1 sur le fond, encre 8,1:1 dessus. */
 .dark {
-  --background: #14120f;
-  --foreground: #f2eee7;
+  --background: #0f1722;
+  --foreground: #eaf1f8;
 
-  --card: #1c1a16;
-  --card-foreground: #f2eee7;
+  --card: #182332;
+  --card-foreground: #eaf1f8;
 
-  --primary: #e39a72;
-  --primary-hover: #eea983;
-  --primary-foreground: #14120f;
+  --primary: #f0946a;
+  --primary-hover: #f5a883;
+  --primary-edge: #b35f39;
+  --primary-foreground: #14202e;
 
-  --secondary: #24211c;
-  --secondary-foreground: #dad4cb;
+  --secondary: #223144;
+  --secondary-foreground: #d3deea;
 
-  --muted: #24211c;
-  --muted-foreground: #b4ada4;
+  --muted: #202e40;
+  --muted-foreground: #a9b8c9;
 
-  --accent: #24211c;
-  --accent-foreground: #f2eee7;
+  --accent: #223144;
+  --accent-foreground: #eaf1f8;
 
   --destructive: #f08a84;
-  --destructive-foreground: #14120f;
+  --destructive-foreground: #14202e;
   --success: #4cc38a;
-  --success-foreground: #14120f;
+  --success-foreground: #14202e;
   --warning: #e0a93f;
-  --warning-foreground: #14120f;
+  --warning-foreground: #14202e;
   --info: #8ab4f8;
-  --info-foreground: #14120f;
+  --info-foreground: #14202e;
 
-  --border: #2e2a24;
-  --input: #3a352e;
-  --ring: #e39a72;
+  --border: #2c3c50;
+  --input: #4a5f79;
+  --ring: #f0946a;
 
-  --surface-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  --surface-shadow-hover: 0 2px 6px rgb(0 0 0 / 0.4);
+  --edge: #0a111a;
+  --surface-shadow: 0 3px 0 var(--edge), 0 14px 24px -12px rgb(0 0 0 / 0.55);
+  --surface-shadow-hover: 0 6px 0 var(--edge), 0 24px 32px -14px rgb(0 0 0 / 0.65);
+  --studio: radial-gradient(90rem 60rem at 18% -12%, #1c2a3c 0%, transparent 62%);
 }
 
 * { box-sizing: border-box; }
@@ -176,6 +204,94 @@ html {
   background: color-mix(in oklch, var(--primary) 22%, transparent);
 }
 
+/* ── RELIEF ─────────────────────────────────────────────────────
+   Ce qui est posé sur la page a une tranche ; ce qui se remplit est creusé.
+   `:where` garde une spécificité nulle : toute classe utilitaire l'emporte. */
+@layer base {
+  :where(.bg-card.border.rounded-lg:not(header, button, a, input, select, textarea, label)) {
+    box-shadow: var(--surface-shadow);
+  }
+  :where(.bg-card .bg-card.border.rounded-lg) {
+    box-shadow: none;
+  }
+  /* Pas d'ombre sur ombre : un panneau dans une carte reste à plat. */
+  .bg-card :is(.panel, .panel-list), .panel .panel-list { box-shadow: none !important; }
+  :where(input:not([type='checkbox'], [type='radio']), select, textarea):where(.border) {
+    box-shadow: inset 0 2px 3px rgb(29 53 82 / 0.1);
+  }
+}
+
+/* Touche de clavier : s'enfonce quand on appuie. */
+@utility key {
+  --key-edge: var(--edge);
+  box-shadow: 0 4px 0 var(--key-edge), 0 8px 12px -6px rgb(29 53 82 / 0.35);
+  transition: transform 110ms ease-out, box-shadow 110ms ease-out, background-color 150ms, color 150ms;
+  &:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--key-edge), 0 2px 4px -2px rgb(29 53 82 / 0.35);
+  }
+}
+@utility key-primary {
+  --key-edge: var(--primary-edge);
+}
+
+/* Touche colorée sous une icône : palette des objets 3D (src/three/objects.js). */
+@utility tile {
+  box-shadow: 0 3px 0 var(--tile-edge), 0 6px 10px -5px rgb(29 53 82 / 0.4);
+  background: var(--tile);
+  color: var(--tile-ink);
+}
+@utility tile-coral { --tile: var(--primary); --tile-edge: var(--primary-edge); --tile-ink: var(--primary-foreground); }
+@utility tile-sky { --tile: #8cc0ef; --tile-edge: #5b93c8; --tile-ink: #12304f; }
+@utility tile-gold { --tile: #f2b233; --tile-edge: #bf8419; --tile-ink: #3a2703; }
+@utility tile-green { --tile: #1a7f54; --tile-edge: #0f5336; --tile-ink: #ffffff; }
+@utility tile-navy { --tile: #27466b; --tile-edge: #14273f; --tile-ink: #ffffff; }
+
+/* Barre latérale de l'équipe : le bleu nuit des objets 3D, dans les deux thèmes. */
+@utility sidebar {
+  background: linear-gradient(170deg, #1b3350 0%, #12233a 55%);
+  border-right: 1px solid #0b1728;
+  box-shadow: 4px 0 24px -12px rgb(13 29 48 / 0.5);
+  --border: #2c4462;
+}
+
+/* Panneau posé sur la page : listes et tableaux. */
+@utility panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--surface-shadow);
+}
+/* Panneau dont chaque enfant est une ligne séparée d'un filet. */
+@utility panel-list {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--surface-shadow);
+  & > * {
+    padding-inline: 1rem;
+    transition: background-color 150ms;
+    @media (width >= 40rem) { padding-inline: 1.5rem; }
+  }
+  & > * + * { border-top: 1px solid var(--border); }
+  & > *:first-child { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+  & > *:last-child { border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
+  & > *:only-child { border-radius: calc(var(--radius-lg) - 1px); }
+  & > *:has(> a:hover) { background-color: color-mix(in srgb, var(--muted) 45%, transparent); }
+}
+
+/* Surface cliquable : elle se soulève vers la personne au survol. */
+@utility lift {
+  box-shadow: var(--surface-shadow);
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1), box-shadow 220ms, border-color 150ms;
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: perspective(900px) translateY(-4px) rotateX(2.5deg);
+      box-shadow: var(--surface-shadow-hover);
+    }
+  }
+}
+
 /* ── ÉCHELLE TYPOGRAPHIQUE ──────────────────────────────────────
    Six tailles seulement : 14, 16, 18, 24, 36 et 44–60 px.
    Trois graisses : 400 (lecture), 500 (interface), 600 (titres).
@@ -185,7 +301,7 @@ html {
   font-family: var(--font-display);
   font-size: clamp(2.75rem, 5.2vw, 3.75rem);
   line-height: 1.02;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   font-weight: 600;
   text-wrap: balance;
 }
@@ -193,7 +309,7 @@ html {
   font-family: var(--font-display);
   font-size: clamp(1.875rem, 2.6vw, 2.25rem);
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.022em;
   font-weight: 600;
   text-wrap: balance;
 }
@@ -272,21 +388,18 @@ html {
   color: var(--primary-hover);
 }
 
-/* Apparition de page : 4 px, 240 ms, une seule fois au montage.
-   Volontairement discrète — elle accompagne la navigation sans
-   attirer l'attention. Neutralisée par prefers-reduced-motion. */
+/* Arrivée d'une page : elle se redresse depuis l'arrière, une seule fois.
+   `backwards` et non `both` : aucun transform ne subsiste, les éléments fixes
+   et collants à l'intérieur gardent leur repère. */
 @keyframes enter-fade {
   from {
     opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: perspective(1200px) translateY(14px) rotateX(-3deg);
   }
 }
 .enter-fade {
-  animation: enter-fade 240ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  transform-origin: 50% 0;
+  animation: enter-fade 420ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
 /* ── CONTENU DES LEÇONS ─────────────────────────────────────────
@@ -337,7 +450,6 @@ html {
 .lesson-content strong { font-weight: 600; color: var(--foreground); }
 
 .lesson-content code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.875em;
   color: var(--foreground);
   background: var(--muted);
@@ -431,7 +543,6 @@ html {
   margin-block: 1.25em;
 }
 .lesson-content .lesson-box-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   text-align: center;
   line-height: 2;
 }
@@ -491,4 +602,18 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Lumière du studio : posée sur le fond de page, fixe pendant le défilement. */
+.min-h-screen.bg-background {
+  background-image: var(--studio);
+  background-attachment: fixed;
+}
+
+/* Petit écran : pendant la frappe, les boutons flottants couvriraient le texte.
+   Ils reviennent dès que le champ perd le focus. */
+@media (max-width: 1023px) {
+  body:has([data-typing-root] textarea:focus) .floating-button {
+    visibility: hidden;
+  }
 }

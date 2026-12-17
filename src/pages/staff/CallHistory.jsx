@@ -4,6 +4,7 @@ import { useCallContext } from '../../components/calls/callContext'
 import { useStaffCalls, STAFF_CALLS_PAGE_SIZE, formatDuration } from '../../hooks/useCalls'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { LoadError } from '../../components/ui/LoadError'
 import { Avatar } from '../../components/ui/Avatar'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Skeleton } from '../../components/Skeleton'
@@ -60,7 +61,7 @@ export default function CallHistory() {
 
   useEffect(() => setPage(0), [callType, status])
 
-  const { calls, total, isLoading } = useStaffCalls({
+  const { calls, total, isLoading, isError, refetch } = useStaffCalls({
     callType: callType || null,
     status: status || null,
     search: debounced,
@@ -78,6 +79,7 @@ export default function CallHistory() {
       <PageHeader
         eyebrow="Historique"
         title="Appels"
+        scene="phone"
         description={`${isLoading ? '—' : total} appel${total !== 1 ? 's' : ''} au total`}
       />
 
@@ -88,8 +90,8 @@ export default function CallHistory() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher une étudiante…"
-            aria-label="Rechercher une étudiante"
+            placeholder="Rechercher un apprenant…"
+            aria-label="Rechercher un apprenant"
             className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-muted-foreground"
           />
         </label>
@@ -123,7 +125,9 @@ export default function CallHistory() {
         </div>
       )}
 
-      {!isLoading && calls.length === 0 && (
+      {isError && calls.length === 0 && <LoadError what="les appels" onRetry={refetch} />}
+
+      {!isLoading && !isError && calls.length === 0 && (
         <EmptyState
           icon={Phone}
           title={debounced || callType || status ? 'Aucun appel trouvé' : 'Aucun appel pour l’instant'}
@@ -132,12 +136,12 @@ export default function CallHistory() {
       )}
 
       {!isLoading && calls.length > 0 && (
-        <div className="border-y border-border">
+        <div className="panel overflow-hidden">
 
           <TableShell stickyHeader>
             <Table>
               <THead sticky>
-                <TH>Étudiante</TH>
+                <TH>Apprenant</TH>
                 <TH>Type</TH>
                 <TH>Sens</TH>
                 <TH>Statut</TH>

@@ -342,13 +342,14 @@ export function useSendMessage(conversationId) {
         lessons: lessonId ? { title: lessonTitle, course_id: null } : null,
         chat_reactions: [],
       })
-      return { tempId }
+      // Fil d'origine : la personne peut en ouvrir un autre avant la réponse.
+      return { tempId, conversationId }
     },
     onSuccess: (row, _vars, ctx) => {
-      replaceTemp(queryClient, conversationId, ctx.tempId, row)
+      replaceTemp(queryClient, ctx.conversationId, ctx.tempId, row)
     },
     onError: (_err, _vars, ctx) => {
-      if (ctx?.tempId) removeMessageFromCache(queryClient, conversationId, ctx.tempId)
+      if (ctx?.tempId) removeMessageFromCache(queryClient, ctx.conversationId, ctx.tempId)
       toast.error('Message non envoyé. Vérifiez votre connexion et réessayez.')
     },
   })
