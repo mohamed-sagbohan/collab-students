@@ -1,0 +1,62 @@
+{
+  "formulaire": {
+    "src": "/dons/formulaire.webp",
+    "alt": "Formulaire de don de LearnIT : montant de 1 000 FCFA choisi, nom et adresse e-mail remplis, bouton « Donner 1 000 FCFA ».",
+    "width": 512,
+    "height": 777,
+    "zones": {
+      "montant": {
+        "x": 39,
+        "y": 88,
+        "w": 434,
+        "h": 222
+      },
+      "identite": {
+        "x": 39,
+        "y": 318,
+        "w": 434,
+        "h": 194
+      },
+      "bouton": {
+        "x": 39,
+        "y": 650,
+        "w": 434,
+        "h": 60
+      }
+    }
+  },
+  "saspay": {
+    "src": "/dons/saspay.webp",
+    "alt": "Page de paiement SasPay pour un don de 1 000 XOF : Bénin choisi, opérateurs Moov, MTN et Celtiis avec leurs frais, numéro de téléphone, total à payer et bouton « Payer ».",
+    "width": 1200,
+    "height": 750,
+    "zones": {
+      "operateur": {
+        "x": 401,
+        "y": 242,
+        "w": 398,
+        "h": 165
+      },
+      "payer": {
+        "x": 401,
+        "y": 407,
+        "w": 398,
+        "h": 265
+      }
+    }
+  },
+  "merci": {
+    "src": "/dons/merci.webp",
+    "alt": "Page « Votre don » de LearnIT : « Merci Aïcha ! Votre don de 1 000 FCFA est bien reçu. »",
+    "width": 1200,
+    "height": 750,
+    "zones": {
+      "message": {
+        "x": 58,
+        "y": 508,
+        "w": 780,
+        "h": 106
+      }
+    }
+  }
+}

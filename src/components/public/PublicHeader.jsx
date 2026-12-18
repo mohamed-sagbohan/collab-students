@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router'
-import { GraduationCap } from 'lucide-react'
+import { GraduationCap, Heart } from 'lucide-react'
 import { ThemeToggle } from '../ThemeToggle'
 import { buttonVariants } from '../ui/Button'
 import { cn } from '@/lib/utils'
@@ -56,6 +56,7 @@ export function PublicHeader() {
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
+          <DonateLink active={pathname.startsWith('/dons')} />
           <Link
             to="/login"
             className="inline-flex h-11 items-center rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:px-3"
@@ -90,8 +91,36 @@ export function PublicHeader() {
           >
             Guide
           </Link>
+          <Link
+            to="/dons"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-primary"
+          >
+            <Heart className="h-4 w-4 fill-current" aria-hidden="true" />
+            Faire un don
+          </Link>
         </nav>
       </div>
     </header>
+  )
+}
+
+/**
+ * Lien vers les dons, mis en avant dans l'en-tête : pastille teintée et cœur
+ * plein. Sur téléphone, le cœur seul (le libellé est dans la 2e ligne).
+ */
+export function DonateLink({ active = false, className, labelClassName = 'hidden sm:inline' }) {
+  return (
+    <Link
+      to="/dons"
+      aria-label="Faire un don pour soutenir LearnIT"
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/15 sm:px-3',
+        className
+      )}
+    >
+      <Heart className="h-4 w-4 fill-current" aria-hidden="true" />
+      <span className={labelClassName}>Faire un don</span>
+    </Link>
   )
 }

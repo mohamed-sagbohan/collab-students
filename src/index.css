@@ -620,3 +620,9 @@ body {
     visibility: hidden;
   }
 }
+
+/* Barre de progression d'une étape du parcours de don. */
+@keyframes walkthrough-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

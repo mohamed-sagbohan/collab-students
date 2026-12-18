@@ -22,7 +22,7 @@ export default function DonateThanks() {
     <InfoPage scene="trophy" title="Votre don">
       <Confetti active={status === 'SUCCESS'} />
       <ArticleSection title={TITLES[status] ?? 'Vérification du paiement…'}>
-        <div role="status" aria-live="polite" className="space-y-4">
+        <div role="status" aria-live="polite" data-tour="message" className="space-y-4">
           {id && isLoading && <Skeleton className="h-20" />}
 
           {status === 'SUCCESS' && (

@@ -10,6 +10,7 @@ import { ROLE_LABEL } from '../lib/roles'
 import ChangePasswordDialog from './ChangePasswordDialog'
 import { NavItem } from './ui/NavItem'
 import { Avatar } from './ui/Avatar'
+import { DonateLink } from './public/PublicHeader'
 import { cn } from '../lib/utils'
 
 /**
@@ -63,6 +64,8 @@ export default function Navbar() {
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
+
+          <DonateLink labelClassName="hidden lg:inline" />
 
           <NotificationBell />
 

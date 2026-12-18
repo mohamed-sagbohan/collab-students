@@ -181,6 +181,9 @@ sait pas résoudre d'import relatif hors du fichier.
 6. Passage aux vrais paiements (compte SasPay vérifié) : clé `sk_live_…`,
    `SASPAY_API_BASE=https://api.saspay.me/api/v1`, et un webhook « Live ».
    La fonction refuse une clé de test sur l'API de production, et l'inverse.
+7. Captures du parcours de don (page `/dons`, `public/dons/*.webp`) : à refaire
+   si le formulaire ou la page SasPay change, avec `scripts/capture-dons.mjs`
+   (mode d'emploi en tête du fichier). Supprimer ensuite le don d'exemple créé.
 
 ### Méthode 2 — CLI
 
