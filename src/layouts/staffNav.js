@@ -1,4 +1,4 @@
-import { LayoutDashboard, BookOpen, Users, Activity, BarChart3, PenSquare, MessageCircle, Phone } from 'lucide-react'
+import { LayoutDashboard, BookOpen, Users, Activity, BarChart3, PenSquare, MessageCircle, Phone, HandCoins } from 'lucide-react'
 
 /* Menus de l'équipe : le premier groupe (suivi quotidien) n'a pas de titre. */
 const NAV = {
@@ -25,6 +25,7 @@ const NAV = {
         { to: '/admin', icon: LayoutDashboard, label: 'Tableau de bord' },
         { to: '/admin/suivi', icon: Activity, label: 'Suivi en direct', badge: 'live' },
         { to: '/admin/analytics', icon: BarChart3, label: 'Statistiques' },
+        { to: '/admin/dons', icon: HandCoins, label: 'Dons' },
       ] },
       { title: 'Contenu', links: [
         { to: '/admin/cours', icon: BookOpen, label: 'Cours' },

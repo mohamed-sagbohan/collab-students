@@ -112,6 +112,9 @@ Supabase (Project Settings → Edge Functions → Secrets, ou `supabase secrets 
 | `GMAIL_APP_PASSWORD` | `reengagement-emails` | Mot de passe d'application Gmail |
 | `CRON_SECRET` | `reengagement-emails` | En-tête `x-cron-secret` exigé par le cron |
 | `UNSUBSCRIBE_SECRET` | `reengagement-emails` | Clé HMAC des liens de désinscription |
+| `SASPAY_SECRET_KEY` | `donations` | Clé secrète SasPay (`sk_test_…` en test, `sk_live_…` en production) |
+| `SASPAY_WEBHOOK_SECRET` | `donations` | Secret de signature du webhook SasPay |
+| `SASPAY_API_BASE` | `donations` | Facultatif. Bac à sable par défaut ; `https://api.saspay.me/api/v1` pour les vrais paiements |
 | `APP_URL` | toutes les Edge Functions | URL publique de l'app : liens des emails **et** liste blanche CORS |
 
 `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont fournis automatiquement aux
@@ -158,10 +161,26 @@ sait pas résoudre d'import relatif hors du fichier.
 2. Onglet **Code** → remplacer tout le contenu par le fichier local
    (`supabase/functions/<nom>/index.ts`).
 3. **Deploy**.
-4. Pour `reengagement-emails` **uniquement** : onglet **Settings** →
-   désactiver **Enforce JWT verification** (équivalent de
-   `verify_jwt = false`). Les deux autres fonctions gardent la
-   vérification JWT active.
+4. Pour `reengagement-emails` et `donations` **uniquement** : onglet
+   **Settings** → désactiver **Enforce JWT verification** (équivalent de
+   `verify_jwt = false`). Les autres fonctions gardent la vérification JWT
+   active.
+
+### Dons (SasPay)
+
+1. Exécuter `supabase/migrations/049_dons.sql` dans l'éditeur SQL.
+2. Créer la fonction `donations` (code : `supabase/functions/donations/index.ts`),
+   vérification JWT **désactivée**.
+3. Poser les secrets `SASPAY_SECRET_KEY` et `SASPAY_WEBHOOK_SECRET`.
+   Sans `SASPAY_API_BASE`, tout passe par le **bac à sable** : aucun argent réel.
+4. Dans le tableau de bord SasPay (app.saspay.me → Webhooks), ajouter l'adresse
+   `https://<project-ref>.supabase.co/functions/v1/donations` et l'abonner à
+   `transaction.success`, `transaction.failed` et `transaction.cancelled`.
+5. En bac à sable, le dernier chiffre du numéro de téléphone décide du résultat :
+   `0` réussi, `1` échec, `2` solde insuffisant, `9` reste en attente.
+6. Passage aux vrais paiements (compte SasPay vérifié) : clé `sk_live_…`,
+   `SASPAY_API_BASE=https://api.saspay.me/api/v1`, et un webhook « Live ».
+   La fonction refuse une clé de test sur l'API de production, et l'inverse.
 
 ### Méthode 2 — CLI
 
@@ -317,7 +336,7 @@ supabase/
   migrations/        002 → 042, à appliquer dans l'ordre
   seed.sql           cours de démonstration
   create_test_users.sql
-  functions/         delete-user, get-turn-credentials, reengagement-emails
+  functions/         delete-user, donations, get-turn-credentials, reengagement-emails
 e2e/                 specs Playwright + setup d'authentification
 public/              assets statiques, captures du guide, robots/sitemap
 ```

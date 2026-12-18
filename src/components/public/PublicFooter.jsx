@@ -16,6 +16,7 @@ const COLUMNS = [
     links: [
       { label: 'À propos', to: '/a-propos' },
       { label: 'Contact', to: '/contact' },
+      { label: 'Soutenir LearnIT', to: '/dons' },
       { label: 'Se connecter', to: '/login' },
     ],
   },

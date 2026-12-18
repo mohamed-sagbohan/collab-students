@@ -21,6 +21,8 @@ const About          = lazy(() => import('../pages/public/About'))
 const Contact        = lazy(() => import('../pages/public/Contact'))
 const Legal          = lazy(() => import('../pages/public/Legal'))
 const Privacy        = lazy(() => import('../pages/public/Privacy'))
+const Donate         = lazy(() => import('../pages/public/Donate'))
+const DonateThanks   = lazy(() => import('../pages/public/DonateThanks'))
 const Login          = lazy(() => import('../pages/auth/Login'))
 const Register       = lazy(() => import('../pages/auth/Register'))
 const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'))
@@ -42,6 +44,7 @@ const AdminDashboard        = lazy(() => import('../pages/admin/Dashboard'))
 const AdminUsers            = lazy(() => import('../pages/admin/Users'))
 const AdminCourses          = lazy(() => import('../pages/admin/Courses'))
 const AdminAnalytics        = lazy(() => import('../pages/admin/Analytics'))
+const AdminDonations        = lazy(() => import('../pages/admin/Donations'))
 const CourseEditor          = lazy(() => import('../pages/shared/CourseEditor'))
 const CourseForm            = lazy(() => import('../pages/shared/CourseForm'))
 const LessonEditor          = lazy(() => import('../pages/shared/LessonEditor'))
@@ -69,6 +72,10 @@ const routes = [
   { path: '/contact', element: page(Contact) },
   { path: '/mentions-legales', element: page(Legal) },
   { path: '/confidentialite', element: page(Privacy) },
+
+  // Dons (SasPay) : ouverts à tous, connectés ou non
+  { path: '/dons', element: page(Donate) },
+  { path: '/dons/merci', element: page(DonateThanks) },
 
   ...(import.meta.env.DEV
     ? [{ path: '/design-system', element: page(DesignSystem) }]
@@ -138,6 +145,7 @@ const routes = [
           { path: '/admin/messagerie', element: page(Messaging) },
           { path: '/admin/appels', element: page(CallHistory) },
           { path: '/admin/analytics', element: page(AdminAnalytics) },
+          { path: '/admin/dons', element: page(AdminDonations) },
           { path: '/admin/editeur', element: page(CourseEditor) },
           { path: '/admin/editeur/:courseId', element: page(CourseForm) },
           { path: '/admin/editeur/:courseId/lecons/:lessonId', element: page(LessonEditor) },

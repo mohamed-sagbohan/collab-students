@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut, ClipboardList, KeyRound, Mail, MailX } from 'lucide-react'
+import { LogOut, ClipboardList, KeyRound, Mail, MailX, Heart } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -60,6 +60,15 @@ export default function ProfileMenu({ onClose, searchInMenu = false, themeAlways
           Mes résultats
         </Link>
       )}
+
+      <Link
+        to="/dons"
+        onClick={() => onClose?.()}
+        className="flex items-center gap-2.5 w-full text-left px-4 py-3 min-h-11 text-sm text-foreground hover:bg-muted transition-colors border-b border-border"
+      >
+        <Heart className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        Soutenir LearnIT
+      </Link>
 
       {profile?.role === 'apprenante' && (
         <button

@@ -7,3 +7,9 @@
 # se fait via l'en-tête x-cron-secret vérifié dans le code de la
 # fonction, pas par le JWT Supabase standard.
 verify_jwt = false
+
+[functions.donations]
+# Dons : ouverte aux visiteurs non connectés, et SasPay n'envoie pas de JWT
+# Supabase. Les notifications SasPay sont authentifiées par leur signature
+# HMAC (X-Webhook-Signature), vérifiée dans le code de la fonction.
+verify_jwt = false

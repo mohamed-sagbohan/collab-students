@@ -13,6 +13,7 @@ const INDEXABLE = {
   '/guide': "Guide d'utilisation — LearnIT",
   '/a-propos': 'À propos — LearnIT',
   '/contact': 'Contact — LearnIT',
+  '/dons': 'Soutenir LearnIT — Faire un don',
   '/mentions-legales': 'Mentions légales — LearnIT',
   '/confidentialite': 'Politique de confidentialité — LearnIT',
 }

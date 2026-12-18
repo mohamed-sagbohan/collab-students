@@ -37,6 +37,12 @@ export default function Privacy() {
             et commentaires publiés sous les leçons.
           </li>
           <li>
+            <strong className="font-medium">Dons :</strong> nom, adresse e-mail, montant, message
+            facultatif et statut du paiement. Le paiement lui-même (numéro de téléphone, opérateur)
+            est traité par SasPay ; LearnIT ne voit jamais votre code secret Mobile Money. Votre
+            prénom n’apparaît dans la liste publique des donateurs que si vous l’acceptez.
+          </li>
+          <li>
             <strong className="font-medium">Préférences :</strong> choix du thème clair ou sombre,
             mémorisation de l’aide affichée lors de la première visite.
           </li>
@@ -77,8 +83,8 @@ export default function Privacy() {
             un espace partagé. Les messages privés restent limités à leurs participants.
           </li>
           <li>
-            Les prestataires techniques : Supabase (base de données, authentification, stockage)
-            et Vercel (hébergement).
+            Les prestataires techniques : Supabase (base de données, authentification, stockage),
+            Vercel (hébergement) et, pour les dons, SasPay (paiement).
           </li>
         </ul>
       </ArticleSection>
