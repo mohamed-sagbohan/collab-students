@@ -129,10 +129,13 @@ Le schéma s'applique **dans l'éditeur SQL de Supabase**, dans cet ordre :
 1. `supabase/schema.sql` — socle : `profiles`, `courses`, `lessons`,
    `exercises`, `questions`, `progress`, policies RLS de base, trigger de
    création de profil.
-2. `supabase/migrations/002_*` → `043_*` — migrations **dans l'ordre numérique**
+2. `supabase/seed.sql` — compte admin + 9 cours de démonstration. À lancer
+   **avant** les migrations : `005`, `015` et `016` ont besoin d'un admin et de
+   ces leçons, et échouent sans eux. Remplacez d'abord l'email admin par le
+   vôtre, puis notez le mot de passe affiché dans l'onglet « Results ».
+3. `supabase/migrations/002_*` → `049_*` — migrations **dans l'ordre numérique**
    (badges, résultats, chat, appels, présence, relances email, durcissement
-   sécurité…).
-3. `supabase/seed.sql` — optionnel : 9 cours de démonstration + contenu.
+   sécurité, dons…).
 4. `supabase/create_test_users.sql` — **staging uniquement** (voir
    [Sécurité](#sécurité)).
 
@@ -336,8 +339,8 @@ src/
   routes/            routeur + ProtectedRoute
 supabase/
   schema.sql         socle de la base
-  migrations/        002 → 042, à appliquer dans l'ordre
-  seed.sql           cours de démonstration
+  migrations/        002 → 049, à appliquer dans l'ordre, après seed.sql
+  seed.sql           admin + cours de démonstration, avant les migrations
   create_test_users.sql
   functions/         delete-user, donations, get-turn-credentials, reengagement-emails
 e2e/                 specs Playwright + setup d'authentification
