@@ -310,7 +310,7 @@ Points d'attention :
   `.claude/settings.local.json` est également ignoré et retiré du suivi.
 
 > ⚠️ **Rotation des comptes de test.** Les anciens mots de passe
-> (`Etudiant1234!`, `Formateur1234!`) figurent encore dans l'historique Git.
+> figurent encore dans l'historique Git.
 > `create_test_users.sql` génère désormais des mots de passe aléatoires à chaque
 > exécution : lancez-le sur le staging et reportez les valeurs dans `.env.e2e`.
 > Sur la production, créez les comptes manuellement ou via des secrets CI.

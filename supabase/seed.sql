@@ -4,12 +4,25 @@
 -- Aucun pré-requis : le compte admin est créé automatiquement
 --
 --   Email    : lopesboser@gmail.com
---   Mot de passe : Admin1234!
+--   Mot de passe : généré aléatoirement à la création du compte, affiché
+--                  dans l'onglet « Results ». Notez-le, ne le commitez jamais.
+--                  Un compte déjà existant garde son mot de passe.
 -- ============================================================
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- Rend le mot de passe lisible dans l'onglet Results : les NOTICE sont
+-- régulièrement masqués par l'éditeur SQL de Supabase.
+CREATE TEMP TABLE IF NOT EXISTS seed_admin_credentials (
+  email    TEXT PRIMARY KEY,
+  password TEXT NOT NULL
+);
+TRUNCATE seed_admin_credentials;
 
 DO $$
 DECLARE
   v_admin_id   UUID;
+  v_admin_pw   TEXT := encode(gen_random_bytes(24), 'hex');
   v_instructor UUID;
 
   -- IDs des cours
@@ -34,6 +47,26 @@ DECLARE
   e3 UUID;
 
 BEGIN
+
+  -- ── Protection contre les doublons ───────────────────────
+  -- Le script n'est pas rejouable : on s'arrête avant toute écriture si
+  -- l'un des cours de démonstration est déjà présent.
+  IF EXISTS (
+    SELECT 1 FROM public.courses
+    WHERE title IN (
+      'Maîtriser son ordinateur',
+      'Internet et navigation web',
+      'La messagerie électronique',
+      'Word – Traitement de texte',
+      'Excel – Tableaux et calculs',
+      'PowerPoint – Présentations',
+      'Sécurité et bonnes pratiques',
+      'Outils du quotidien numérique',
+      'Google Workspace – Outils gratuits'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Cours de démonstration déjà présents : seed annulé, aucune donnée modifiée.';
+  END IF;
 
   -- ── Création du compte admin ─────────────────────────────
   -- Si le compte existe déjà, on récupère son ID sans erreur
@@ -64,7 +97,7 @@ BEGIN
       'authenticated',
       'authenticated',
       'lopesboser@gmail.com',
-      crypt('Admin1234!', gen_salt('bf')),
+      crypt(v_admin_pw, gen_salt('bf')),
       NOW(),
       '{"provider":"email","providers":["email"]}',
       '{"name":"Administrateur"}',
@@ -72,6 +105,8 @@ BEGIN
       NOW(),
       '', '', '', ''
     );
+    INSERT INTO seed_admin_credentials (email, password)
+    VALUES ('lopesboser@gmail.com', v_admin_pw);
     RAISE NOTICE 'Compte admin créé (lopesboser@gmail.com).';
   END IF;
 
@@ -1136,3 +1171,6 @@ BEGIN
   RAISE NOTICE '   → 3 exercices avec 11 questions (QCM + Vrai/Faux)';
 
 END $$;
+
+-- Mot de passe du compte admin s'il vient d'être créé (vide sinon).
+SELECT email, password FROM seed_admin_credentials;
